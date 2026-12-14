@@ -1,0 +1,22 @@
+{
+  "mentions": {
+    "precision": 0.9815759882363118,
+    "recall": 0.9818307665686105,
+    "oracle": 11558
+  },
+  "drops": {
+    "precision": 0.8,
+    "recall": 1.0,
+    "oracle": 200
+  },
+  "decisions": {
+    "precision": 0.9950248756218906,
+    "recall": 1.0,
+    "oracle": 600
+  },
+  "cues": {
+    "precision": 0.970873786407767,
+    "recall": 1.0,
+    "oracle": 100
+  }
+}
