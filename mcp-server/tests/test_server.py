@@ -1,6 +1,6 @@
 """Tests for the Caudal MCP server, through a real MCP client.
 
-Unit tests fake Caudal with httpx.MockTransport. The live test runs only when
+Unit tests fake a Caudal server over HTTP (conftest.py). The live test runs only when
 CAUDAL_TEST_URL points at a Caudal server, for example http://localhost:18080.
 """
 
@@ -10,36 +10,19 @@ import json
 import os
 import uuid
 
-import httpx
+import socket
+
+import caudal
 import pytest
 from mcp import Client
 
-from caudal_mcp.server import Caudal, build
+from caudal_mcp.server import build
 
 CONF = {"url": "http://caudal.test", "api_key": "k", "space": "project:demo", "actor": "user:me"}
 
 
-class FakeCaudal:
-    def __init__(self, status: int = 200):
-        self.requests: list[httpx.Request] = []
-        self.status = status
-
-    def __call__(self, request: httpx.Request) -> httpx.Response:
-        self.requests.append(request)
-        if self.status != 200:
-            return httpx.Response(self.status, text="nope")
-        if request.url.path.endswith("/next"):
-            return httpx.Response(200, json={"items": [{"id": "topic:a", "score": 1.234567}]})
-        if request.url.path.endswith("/pathways"):
-            return httpx.Response(200, json={"topEntities": [], "paths": []})
-        return httpx.Response(200, json={"accepted": 1})
-
-    def body(self, i: int = -1) -> dict:
-        return json.loads(self.requests[i].content)
-
-
-def server_with(fake: FakeCaudal, conf: dict = CONF):
-    return build(Caudal(conf["url"], conf["api_key"], transport=httpx.MockTransport(fake)), conf)
+def server_with(fake, conf: dict = CONF):
+    return build(caudal.Server(fake.url, conf["api_key"]), conf)
 
 
 def data(result) -> dict:
@@ -47,55 +30,56 @@ def data(result) -> dict:
     return json.loads(result.content[0].text)
 
 
-async def test_lists_the_four_tools_with_instructions():
-    async with Client(server_with(FakeCaudal())) as c:
+async def test_lists_the_four_tools_with_instructions(fake_caudal):
+    async with Client(server_with(fake_caudal)) as c:
         names = {t.name for t in (await c.list_tools()).tools}
         assert names == {"remember", "what_matters", "forget", "paths"}
         assert "what matters now" in c.instructions
 
 
-async def test_remember_links_the_actor_and_every_pair():
-    fake = FakeCaudal()
+async def test_remember_links_the_actor_and_every_pair(fake_caudal):
+    fake = fake_caudal
     async with Client(server_with(fake)) as c:
         out = data(await c.call_tool("remember", {"entities": ["topic:a", " file:b ", "topic:a"], "strength": 2}))
     assert out["remembered"] == ["topic:a", "file:b"]
-    body = fake.body()
+    body = fake.requests[-1]["body"]
     assert body["space"] == "project:demo"
     edges = {(e["src"], e["dst"], e["intensity"]) for e in body["events"]}
     assert edges == {("user:me", "topic:a", 2), ("user:me", "file:b", 2),
                      ("topic:a", "file:b", 2), ("file:b", "topic:a", 2)}
-    assert fake.requests[-1].headers["Authorization"] == "Bearer k"
+    assert fake.requests[-1]["headers"]["Authorization"] == "Bearer k"
 
 
-async def test_what_matters_asks_next_from_the_topic_or_the_actor():
-    fake = FakeCaudal()
+async def test_what_matters_asks_next_from_the_topic_or_the_actor(fake_caudal):
+    fake = fake_caudal
     async with Client(server_with(fake)) as c:
         out = data(await c.call_tool("what_matters", {"about": "topic:stroller", "k": 500}))
         await c.call_tool("what_matters", {})
     assert out["items"] == [{"id": "topic:a", "score": 1.2346}]
     first, second = fake.requests
-    assert first.url.params["src"] == "topic:stroller" and first.url.params["k"] == "50"
-    assert second.url.params["src"] == "user:me"
+    assert first["params"]["src"] == "topic:stroller" and first["params"]["k"] == "50"
+    assert second["params"]["src"] == "user:me"
 
 
-async def test_forget_turns_down_and_undo_restores():
-    fake = FakeCaudal()
+async def test_forget_turns_down_and_undo_restores(fake_caudal):
+    fake = fake_caudal
     async with Client(server_with(fake)) as c:
         await c.call_tool("forget", {"entities": ["topic:cars"]})
         await c.call_tool("forget", {"entities": ["topic:cars"], "undo": True, "space": "user:42"})
-    assert fake.body(0)["modulations"] == [{"entity": "topic:cars", "attention": 0.05}]
-    assert fake.body(1) == {"space": "user:42", "modulations": [{"entity": "topic:cars", "attention": 1.0}]}
+    assert fake.requests[0]["body"]["modulations"] == [{"entity": "topic:cars", "attention": 0.05}]
+    assert fake.requests[1]["body"] == {"space": "user:42", "modulations": [{"entity": "topic:cars", "attention": 1.0}]}
 
 
-async def test_errors_tell_the_agent_what_to_do():
-    async with Client(server_with(FakeCaudal(status=401))) as c:
+async def test_errors_tell_the_agent_what_to_do(fake_caudal):
+    fake_caudal.status = 401
+    async with Client(server_with(fake_caudal)) as c:
         r = await c.call_tool("what_matters", {})
     assert r.is_error and "CAUDAL_API_KEY" in r.content[0].text
 
-    def down(request):
-        raise httpx.ConnectError("refused")
-
-    srv = build(Caudal(CONF["url"], None, transport=httpx.MockTransport(down)), CONF)
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]  # nothing listens here once the socket closes
+    srv = build(caudal.Server(f"http://127.0.0.1:{port}", timeout=2), CONF)
     async with Client(srv) as c:
         r = await c.call_tool("remember", {"entities": ["topic:a"]})
         assert r.is_error and "docker compose" in r.content[0].text
@@ -117,4 +101,4 @@ async def test_live_round_trip():
         mine = [i["id"] for i in data(await c.call_tool("what_matters", {"k": 10}))["items"]]
         assert mine.index("stroller:koala") < mine.index("car:velora")
         assert "topEntities" in data(await c.call_tool("paths", {"mode": "fast"}))
-    httpx.delete(f"{conf['url']}/api/v1/spaces/{conf['space']}")
+    caudal.Server(conf["url"], conf["api_key"]).delete(conf["space"])

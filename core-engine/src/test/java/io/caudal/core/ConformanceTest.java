@@ -19,7 +19,7 @@ import org.junit.jupiter.params.provider.MethodSource;
 
 /**
  * Runs the cases in conformance/engine-cases.json, which the Python engine in
- * mcp-server/src/caudal_mcp/embedded.py also runs. Both engines must give the same
+ * python/src/caudal/engine.py also runs. Both engines must give the same
  * answers; see AGENTS.md.
  */
 class ConformanceTest {

@@ -39,6 +39,13 @@ jobs:
       - name: Test
         run: uv run pytest -q
 
+      - name: Check the caudal package it needs is on PyPI
+        run: |
+          # caudal-mcp depends on caudal; publish that first (tag python-v<version>).
+          need="$(grep -o 'caudal>=[0-9.]*' pyproject.toml | cut -d= -f2)"
+          curl -sf "https://pypi.org/pypi/caudal/${need}/json" > /dev/null \
+            || { echo "caudal ${need} is not on PyPI yet: push the tag python-v${need} first"; exit 1; }
+
       - name: Build
         run: uv build --out-dir dist
 

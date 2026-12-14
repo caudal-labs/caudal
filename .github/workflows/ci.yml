@@ -64,6 +64,20 @@ jobs:
       - name: Run Testcontainers integration tests
         run: mvn clean verify -pl server -am -B -Dgroups=testcontainers
 
+  python:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Test the caudal Python package
+        run: uv run pytest -q
+
   mcp-server:
     runs-on: ubuntu-latest
     defaults:

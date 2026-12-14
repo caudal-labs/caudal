@@ -46,7 +46,7 @@ In Claude Code, the [Caudal plugin](../README.md#integrations) installs this ser
 | Shared between | The agents and hooks on this machine | Every agent and machine that can reach the server |
 | Per-space half-life | No, one `CAUDAL_HALF_LIFE` for all | Yes, `PUT /spaces/{id}/settings` |
 
-Both give the same scores: the embedded engine is a port of the server's engine, and the same test cases run against both ([conformance/](../conformance)). To move to a server later, set `CAUDAL_URL`; the local file stays where it is.
+Both give the same scores: the embedded engine, the [`caudal`](../python/README.md) Python package, is a port of the server's engine, and the same test cases run against both ([conformance/](../conformance)). To move to a server later, set `CAUDAL_URL`; the local file stays where it is.
 
 ## Settings
 
@@ -73,7 +73,7 @@ answer        "You liked the Koala Trek best."
 
 ## Release
 
-Bump the version in `pyproject.toml` and in both places in `server.json`, add it to `CHANGELOG.md`, merge, then push a tag `mcp-v<version>`. The `Publish MCP server` workflow tests it, uploads it to PyPI and updates the MCP Registry.
+Bump the version in `pyproject.toml` and in both places in `server.json`, add it to `CHANGELOG.md`, merge, then push a tag `mcp-v<version>`. The `Publish MCP server` workflow tests it, uploads it to PyPI and updates the MCP Registry. If it needs a new version of the `caudal` package, publish that first (see [python/README.md](../python/README.md#release)); the workflow stops if PyPI doesn't have it.
 
 ## Development
 

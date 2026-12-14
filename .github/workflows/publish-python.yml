@@ -1,0 +1,44 @@
+name: Publish Python package
+
+# Push a tag such as python-v0.2.0 to publish the caudal package to PyPI.
+# The tag's version must match python/pyproject.toml.
+on:
+  push:
+    tags: ["python-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write  # PyPI trusted publishing, no stored tokens
+    defaults:
+      run:
+        working-directory: python
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Check the tag matches the package version
+        run: |
+          tag="${GITHUB_REF_NAME#python-v}"
+          pkg="$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)"
+          echo "tag=$tag pyproject=$pkg"
+          test "$tag" = "$pkg"
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Build
+        run: uv build --out-dir dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: python/dist/

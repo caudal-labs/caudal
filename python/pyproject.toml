@@ -1,0 +1,31 @@
+[project]
+name = "caudal"
+version = "0.2.0"
+description = "Attention memory for AI agents: tells an agent what matters right now. Runs in-process on SQLite, or against a Caudal server."
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+dependencies = []
+keywords = ["ai-agents", "agent-memory", "llm", "context-engineering", "attention", "caudal"]
+classifiers = [
+  "Development Status :: 4 - Beta",
+  "Intended Audience :: Developers",
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Artificial Intelligence",
+  "Typing :: Typed",
+]
+
+[project.urls]
+Homepage = "https://github.com/caudal-labs/caudal"
+Documentation = "https://github.com/caudal-labs/caudal/tree/main/python"
+Changelog = "https://github.com/caudal-labs/caudal/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["pytest>=8"]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/caudal"]

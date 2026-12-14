@@ -10,7 +10,7 @@ Claude what matters now. Standard library only, so it needs no install.
 It never blocks Claude: if Caudal is down or slow, the hook prints nothing and exits 0.
 
 With no CAUDAL_URL it uses the embedded memory in ~/.caudal/caudal.db (or CAUDAL_DB),
-the same file the MCP server uses, through mcp-server/src/caudal_mcp/embedded.py.
+the same file the MCP server uses, through the caudal package in python/src.
 
 Settings (environment): CAUDAL_URL (a Caudal server; default none), CAUDAL_API_KEY,
 CAUDAL_DB, CAUDAL_HALF_LIFE, CAUDAL_SPACE (default project:<name of the project folder>, the same default as the
@@ -23,12 +23,10 @@ import json
 import os
 import re
 import sys
-import urllib.parse
-import urllib.request
 from itertools import permutations
 from pathlib import Path
 
-TIMEOUT = 2.0  # seconds per request to Caudal
+TIMEOUT = 2.0  # seconds per request to a Caudal server
 TOP = 6  # entities shown to Claude
 FILE_RE = re.compile(r"(?<![\w.~-])((?:~/|/)?(?:[\w.-]+/)*[\w-][\w.-]*\.[A-Za-z][A-Za-z0-9]{0,6})(?![\w/])")
 URL_RE = re.compile(r"\w+://\S+")
@@ -46,33 +44,16 @@ def conf(cwd: str) -> dict:
     }
 
 
-def embedded_store():
-    """The embedded engine that ships with the plugin, next to this folder."""
-    src = Path(__file__).resolve().parent.parent / "mcp-server" / "src"
+def client(c: dict):
+    """A caudal client: the server at CAUDAL_URL, or the embedded memory. The caudal
+    package ships with the plugin in python/src, next to this folder, so no install."""
+    src = Path(__file__).resolve().parent.parent / "python" / "src"
     if str(src) not in sys.path:
         sys.path.insert(0, str(src))
-    from caudal_mcp.embedded import Store
-    return Store()
-
-
-def call(c: dict, method: str, path: str, body: dict | None = None, params: dict | None = None):
-    if not c["url"]:
-        store = embedded_store()
-        if path == "/events":
-            return store.events(body["space"], body["events"])
-        if path == "/next":
-            return {"items": store.next(params["space"], params["src"], int(params["k"]))}
-        raise ValueError(f"the embedded memory has no {path}")
-    url = f"{c['url']}/api/v1{path}"
-    if params:
-        url += "?" + urllib.parse.urlencode(params)
-    data = json.dumps(body).encode() if body is not None else None
-    req = urllib.request.Request(url, data=data, method=method)
-    req.add_header("Content-Type", "application/json")
-    if c["key"]:
-        req.add_header("Authorization", f"Bearer {c['key']}")
-    with urllib.request.urlopen(req, timeout=TIMEOUT) as r:
-        return json.loads(r.read() or b"{}")
+    import caudal
+    if c["url"]:
+        return caudal.Server(c["url"], c["key"], timeout=TIMEOUT)
+    return caudal.Store()
 
 
 def file_id(path: str, cwd: str) -> str:
@@ -101,11 +82,11 @@ def remember(c: dict, entities: list[str], strength: float, kind: str) -> None:
     events = [{"src": c["actor"], "dst": e, "intensity": strength, "type": kind} for e in entities]
     events += [{"src": a, "dst": b, "intensity": strength, "type": "co-mention"}
                for a, b in permutations(entities, 2)]
-    call(c, "POST", "/events", {"space": c["space"], "events": events})
+    client(c).events(c["space"], events)
 
 
 def focus_text(c: dict) -> str | None:
-    items = call(c, "GET", "/next", params={"space": c["space"], "src": c["actor"], "k": TOP}).get("items", [])
+    items = client(c).next(c["space"], c["actor"], TOP)
     if not items:
         return None
     ranked = ", ".join(f"{i['id']} ({i['score']:.2f})" for i in items)
