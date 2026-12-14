@@ -119,3 +119,13 @@ Responses are cached in `.cache/llm`, so a rerun costs nothing.
 - Each session has one probe, and every probe asks for one attribute of one item.
 - The tasks need one hop: a topic to its items. They do not test multi-hop pathways
   or memory across sessions.
+
+## The README demo
+
+`demo/record.py` replays a short chat into Caudal frame by frame and asks Claude Sonnet 5.5 the final question with and without Caudal's context (two calls, under $0.01); `demo/render.py` turns the result into `docs/assets/caudal-demo.gif`.
+
+```bash
+CAUDAL_DECAY_PER_BUCKET=0.1591 ./scripts/caudal-up.sh
+uv run --extra llm python demo/record.py
+uv run --with pillow python demo/render.py
+```

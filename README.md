@@ -1,370 +1,222 @@
 # Caudal
 
-> **Caudal is an attention engine for AI agents.**
-> It tells an agent what matters *right now*.
+**Attention memory for AI agents: it tells your agent what matters right now.**
 
-Modern agents have tools, vector search, and long‑term storage — but they still behave strangely:
+[![CI](https://github.com/caudal-labs/caudal/actions/workflows/ci.yml/badge.svg)](https://github.com/caudal-labs/caudal/actions/workflows/ci.yml)
+[![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
+[![Benchmark](https://img.shields.io/badge/benchmark-87%25%20vs%2050%25-brightgreen.svg)](benchmark/RESULTS.md)
+[![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fcaudal--labs%2Fcaudal--server-2496ED.svg)](https://github.com/caudal-labs/caudal/pkgs/container/caudal-server)
 
-* they bring up old topics
-* they lose track of current user intent
-* they repeat irrelevant actions
-* they need custom heuristics for recency and prioritization
+<p align="center">
+  <img src="docs/assets/caudal-demo.gif" alt="A chat about strollers, then cars. Caudal's scores rise with each mention and fade with time. When the user asks about 'the stroller I liked', the agent with Caudal answers 'The Koala Trek weighs 7.3 kg'; the agent with only the last 6 messages cannot tell." width="860">
+</p>
 
-The missing piece is not more knowledge.
+Users jump between topics and come back with "the one I liked" or "that bug from before". An agent that only sees the last few messages loses the thread. An agent that sees everything pays for it on every call.
 
-It is **attention**.
+Caudal is a small server that sits next to your agent. The agent sends **events** ("the user mentioned the Koala Trek"). Caudal keeps a score for each thing that **grows with every mention and fades with time**. Before it answers, the agent asks Caudal **what matters now**, and puts only that into the prompt.
 
-Caudal provides a continuously evolving “attention signal” derived from real interactions.
-Agents send events. Caudal learns which entities and relationships are currently important, and naturally forgets what is no longer relevant.
+| | Answers |
+|---|---|
+| SQL or graph database | What is true? |
+| Vector database | What is similar? |
+| LLM | What can I reason about? |
+| **Caudal** | **What should I focus on now?** |
 
-No prompts.
-No fine‑tuning.
-No heuristics.
+## With Caudal and without
 
-Just behavior → relevance.
+We tested it on 300 conversations where the user changes topic and later refers back to something without naming it. Each method chooses the lines of chat that Claude Sonnet 5.5 sees; then we check whether Sonnet works out which item the user means.
 
-**Documentation:** [caudal-labs.com](https://www.caudal-labs.com/)
+| Context the model gets | Lines of chat | Finds the item the user means |
+|---|---:|---:|
+| The last 6 messages | 6 | 50% |
+| Keyword search (BM25) | 6 | 27% |
+| **Caudal** | **5.6** | **87%** |
+| The whole conversation | 24 | 99% |
 
----
+**Caudal gets most of the way to "show everything" with a quarter of the context.** The labels Caudal needs were written by Claude Haiku 5.5 from the raw chat, with no hand labelling (85% against 86% with perfect labels).
 
-## What Caudal is
+What you would build yourself without Caudal: recency windows, TTLs, a scoring formula, a decay rate, a way to drop a topic, persistence, and recovery after a restart. A hand-written heuristic built on the same idea scores about the same in our tests (88%). Caudal is that layer, already built, tested and running as a service, so you don't write and tune it in every agent.
 
-Caudal is not:
+Full method, every table and how to rerun it: [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
-* a database
-* a vector store
-* a conversation history
-
-It is a new layer:
-
-| System         | Answers                         |
-| -------------- | ------------------------------- |
-| SQL / Graph DB | What is true?                   |
-| Vector DB      | What is similar?                |
-| LLM            | What can I reason about?        |
-| **Caudal**     | **What should I focus on now?** |
-
-Caudal stores interaction traces and continuously computes a ranked relevance field with built‑in forgetting.
-
----
-
-## Quickstart (Docker)
+## Quickstart
 
 ```bash
-# 1) start dependencies (Postgres) + Caudal
-cd docker
-docker compose up -d
-
-# 2) check health
-curl http://localhost:8080/actuator/health
+git clone https://github.com/caudal-labs/caudal && cd caudal/docker
+docker compose --profile full up -d          # Postgres + Caudal on http://localhost:8080
+curl http://localhost:8080/actuator/health   # {"status":"UP"}
 ```
 
-Default dev mode allows requests without auth when `AUTH_DISABLED=true`.
+The default API key is `changeme`. Set `CAUDAL_API_KEY` in `docker/docker-compose.yml` before you expose the server.
 
----
-
-## How an agent uses Caudal
-
-An agent uses Caudal in two simple steps:
-
-### 1) Write: emit events while working
-
-Whenever the agent observes meaningful activity, it sends events:
-
-* user mentions a topic
-* a tool is used
-* a document is retrieved
-* a task succeeds or fails
+**1. Send events while the agent works.** `src` and `dst` are any strings you choose: users, topics, products, files, tools.
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/events \
-  -H "Authorization: Bearer <api_key>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "space": "user:123",
-    "events": [
-      {
-        "timestamp": "2026-02-28T10:05:12Z",
-        "src": "user:123",
-        "dst": "topic:car-buying",
-        "type": "chat",
-        "intensity": 2.0
-      },
-      {
-        "timestamp": "2026-02-28T10:05:30Z",
-        "src": "agent:planner",
-        "dst": "tool:car-comparison",
-        "type": "tool_use",
-        "intensity": 1.0
-      }
-    ]
-  }'
+  -H "Authorization: Bearer changeme" -H "Content-Type: application/json" \
+  -d '{"space": "user:123", "events": [
+        {"src": "user:123", "dst": "stroller:koala-trek", "intensity": 2.0},
+        {"src": "topic:stroller", "dst": "stroller:koala-trek", "intensity": 2.0}
+      ]}'
 ```
 
-Caudal interprets these as **signals of attention**, not facts.
-
-### 2) Read: ask what matters now
-
-Before deciding what to do next, the agent queries Caudal:
+**2. Ask what matters now.**
 
 ```bash
-curl "http://localhost:8080/api/v1/focus?space=user:123&k=5" \
-  -H "Authorization: Bearer <api_key>"
+curl "http://localhost:8080/api/v1/next?space=user:123&src=topic:stroller&k=3" \
+  -H "Authorization: Bearer changeme"
 ```
 
 ```json
-{
-  "asOf": "2026-02-28T10:06:00Z",
-  "items": [
-    { "id": "topic:car-buying", "score": 0.83 },
-    { "id": "topic:stroller", "score": 0.61 },
-    { "id": "topic:cycling", "score": 0.22 }
-  ]
-}
+{ "items": [ { "id": "stroller:koala-trek", "score": 2.0 } ], "asOf": "2026-12-14T14:30:30Z" }
 ```
 
-The agent now knows what to prioritize in:
+Scores are relative: compare them with each other, not with a fixed threshold.
 
-* conversation
-* planning
-* tool selection
-* retrieval
+### In an agent (Python)
 
-### 3) Follow associations
+```python
+import httpx
 
-Agents can also explore what is likely to come next:
+caudal = httpx.Client(base_url="http://localhost:8080/api/v1",
+                      headers={"Authorization": "Bearer changeme"})
 
-```bash
-curl "http://localhost:8080/api/v1/next?space=user:123&src=topic:car-buying&k=5" \
-  -H "Authorization: Bearer <api_key>"
+def remember(user: str, entities: list[str], weight: float = 1.0) -> None:
+    """Call after each turn with the entities the turn mentions."""
+    events = [{"src": user, "dst": e, "intensity": weight} for e in entities]
+    events += [{"src": a, "dst": b, "intensity": weight}       # links between things
+               for a in entities for b in entities if a != b]  # mentioned together
+    caudal.post("/events", json={"space": user, "events": events})
+
+def focus(user: str, about: str | None = None, k: int = 5) -> list[str]:
+    """What the user cares about now, overall or within a topic."""
+    r = caudal.get("/next", params={"space": user, "src": about or user, "k": k})
+    return [item["id"] for item in r.json()["items"]]
+
+remember("user:123", ["topic:stroller", "stroller:koala-trek"], weight=2.0)  # "I like the Koala Trek"
+focus("user:123", about="topic:stroller")  # ['stroller:koala-trek', ...]
 ```
 
-```json
-{
-  "asOf": "2026-02-28T10:06:00Z",
-  "items": [
-    { "id": "user:123", "score": 0.83 },
-    { "id": "tool:car-comparison", "score": 0.45 },
-    { "id": "topic:stroller", "score": 0.12 }
-  ]
-}
+Then build the prompt from the turns about the items `focus` returns, plus the last message or two. The benchmark has a complete version, including how to get entities out of each turn with a small model: [benchmark/caudal_bench/extract.py](benchmark/caudal_bench/extract.py) and [benchmark/caudal_bench/answer.py](benchmark/caudal_bench/answer.py).
+
+More clients: [Python](examples/python), [TypeScript and JavaScript](examples/js), [Java](examples/java), [Scala](examples/scala), [curl](examples/curl).
+
+## How it works
+
+```mermaid
+flowchart LR
+    A[Your agent] -- "events: user → Koala Trek" --> C[(Caudal)]
+    A -- "what matters now?" --> C
+    C -- "Koala Trek 0.41, Brisa Duo 0.05" --> A
+    C --- P[(Postgres: event log + snapshots)]
 ```
 
-This enables recommendations, coherent planning, and contextual tool use.
+- **Space**: one memory, usually one per user or per session.
+- **Event**: an edge `src → dst` with an `intensity`. Every event adds to that edge's score.
+- **Decay**: every score halves after a fixed time (13.5 minutes by default). Old topics fade on their own; nothing has to be deleted.
+- **Queries**: `/focus` ranks everything in the space, `/next` ranks what follows from one entity, `/pathways` samples multi-step paths ("user → cars → Toyota → Yaris Cross"), useful for suggestions and for explaining why something is relevant.
+- **Modulation**: turn an entity down ("forget the cars", attention `0.05`) or up, without deleting its history.
+- **Durable**: events go to a Postgres log first, with snapshots every 5 minutes, so a restart gives the same scores.
 
-### 4) Explore multi-hop pathways (planning & explanations)
+### API
 
-For deeper associations across several steps, agents can ask Caudal to sample pathways starting from an entity. This helps with planning, recommendations, and explaining *why* something is relevant.
+Base path `/api/v1`. Auth: `Authorization: Bearer <api_key>`.
+
+| Endpoint | What it does |
+|---|---|
+| `POST /events` | Add events (and optional `modulations`) to a space |
+| `GET /focus?space=&k=` | The top `k` entities in the space now |
+| `GET /next?space=&src=&k=` | The top `k` entities linked from `src` now |
+| `POST /pathways` | Multi-step paths from a start entity; `mode`: `fast`, `balanced` or `deep` |
+| `POST /modulate` | Turn entities down (`attention` below 1) or up (above 1); `decay` sets how fast it wears off |
+
+<details>
+<summary>Request and response examples for pathways and modulation</summary>
 
 ```bash
 curl -X POST http://localhost:8080/api/v1/pathways \
-  -H "Authorization: Bearer <api_key>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "space": "user:123",
-    "start": "user:123",
-    "k": 5,
-    "mode": "deep"
-  }'
+  -H "Authorization: Bearer changeme" -H "Content-Type: application/json" \
+  -d '{"space": "user:123", "start": "user:123", "k": 5, "mode": "deep"}'
 ```
-
-The optional `mode` parameter controls exploration depth:
-
-| Mode         | Description                              |
-| ------------ | ---------------------------------------- |
-| `"fast"`     | Fewer samples, shorter walks — low latency |
-| `"balanced"` | Good default (used when `mode` is omitted) |
-| `"deep"`     | More samples, longer walks — thorough      |
-
-Example response:
 
 ```json
 {
-  "asOf": "2026-02-28T10:06:00Z",
-  "topEntities": [
-    { "id": "topic:car-buying", "score": 0.72 },
-    { "id": "brand:toyota", "score": 0.51 },
-    { "id": "model:yaris_cross", "score": 0.44 }
-  ],
-  "paths": [
-    { "nodes": ["user:123","topic:car-buying","brand:toyota","model:yaris_cross"], "score": 0.34 },
-    { "nodes": ["user:123","topic:car-buying","doc:comparison_guide"], "score": 0.28 }
-  ]
+  "topEntities": [ { "id": "topic:car-buying", "score": 0.72 }, { "id": "brand:toyota", "score": 0.51 } ],
+  "paths": [ { "nodes": ["user:123", "topic:car-buying", "brand:toyota", "model:yaris_cross"], "score": 0.34 } ]
 }
 ```
 
-Use cases:
-- choose the next best tool or document
-- generate coherent suggestions
-- provide human-readable explanations of relevance ("because you were looking at cars → Toyota → Yaris Cross")
-
-This enables agents to discover non‑obvious connections between entities — useful for proactive suggestions, root‑cause analysis, and planning across multiple domains.
-
-### 5) Modulate attention (suppress or amplify)
-
-Sometimes you need to tell Caudal "stop thinking about X, focus on Y" without erasing the memory of X. Attention modulation lets you suppress or amplify how much an entity appears in query results.
-
 ```bash
-# Inline with events (recommended — zero extra latency):
+# Turn bikes down and maths up, in the same call as new events
 curl -X POST http://localhost:8080/api/v1/events \
-  -H "Authorization: Bearer <api_key>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "space": "user:123",
-    "events": [
-      {"src": "user:123", "dst": "topic:math", "intensity": 3.0}
-    ],
-    "modulations": [
-      {"entity": "topic:bikes", "attention": 0.1, "decay": 50},
-      {"entity": "topic:math", "attention": 3.0, "decay": 50}
-    ]
-  }'
-
-# Or standalone:
-curl -X POST http://localhost:8080/api/v1/modulate \
-  -H "Authorization: Bearer <api_key>" \
-  -H "Content-Type: application/json" \
-  -d '{
-    "space": "user:123",
-    "modulations": [
-      {"entity": "topic:bikes", "attention": 0.1, "decay": 50}
-    ]
-  }'
+  -H "Authorization: Bearer changeme" -H "Content-Type: application/json" \
+  -d '{"space": "user:123",
+       "events": [{"src": "user:123", "dst": "topic:math", "intensity": 3.0}],
+       "modulations": [{"entity": "topic:bikes", "attention": 0.1, "decay": 50},
+                       {"entity": "topic:math", "attention": 3.0, "decay": 50}]}'
 ```
 
-| Attention value | Effect |
-|----------------|--------|
-| `0.0` | Fully suppress — entity disappears from results |
-| `0.1` | Strongly suppress — 10% of normal |
-| `1.0` | Normal (resets any modulation) |
-| `3.0` | Triple the score |
+| `attention` | Effect |
+|---|---|
+| `0.0` | Hidden from results |
+| `0.1` | 10% of its normal score |
+| `1.0` | Normal (clears a modulation) |
+| `3.0` | Three times its normal score |
 
-The `decay` field controls how many events until the modulation fades to half strength. Omit it for a persistent modulation.
+`decay` is the number of events until the modulation is half as strong. Leave it out to keep the modulation until you change it.
 
----
+</details>
 
-## Why this improves agents
+### Configuration
 
-Without Caudal, agent developers implement:
+| Variable | Default | What it does |
+|---|---|---|
+| `CAUDAL_API_KEY` | `changeme` | The key clients send as `Bearer` |
+| `CAUDAL_AUTH_DISABLED` | `false` | `true` accepts requests without a key (local development only) |
+| `CAUDAL_DECAY_PER_BUCKET` | `0.0253` | How fast scores fade, per 30 seconds. `0.0253` halves a score in 13.5 minutes; `0.1591` in 2 minutes, which suited chat best in the benchmark. Formula: `1 - 0.5^(30 / half-life in seconds)` |
+| `CAUDAL_DECAY_CLOCK` | `arrival` | `event` decays from each event's `timestamp`, for replaying history or sending events late |
 
-* recency windows
-* TTL memory
-* custom ranking formulas
-* manual heuristics
+## Integrations
 
-With Caudal:
-
-* recent behavior reinforces relevance
-* old context fades naturally
-* focus emerges automatically
-
-Caudal gives agents **working memory**.
-Vector databases give agents recall.
-LLMs give agents reasoning.
-
-All three together produce far more stable behavior.
-
----
-
-## API Overview
-
-Base path: `/api/v1`
-
-* `POST /events` — ingest interaction events (append‑only)
-* `GET /focus?space=&k=` — ranked items that matter now
-* `GET /next?space=&src=&k=` — ranked next hops from an entity
-* `POST /pathways` — multi‑hop associations via sampled walks
-* `POST /modulate` — suppress or amplify entity attention
-
-Auth: `Authorization: Bearer <api_key>` (or `Token <api_key>`). Dev mode can disable auth.
-
----
-
-## Architecture (high level)
-
-* **core‑engine (pure Java):** decay, reinforcement, ranking, pathways
-* **server (Spring Boot):** REST, auth, persistence, metrics
-* **PostgreSQL:** event log (WAL) + periodic snapshots
-
-Time is handled internally via discrete buckets for deterministic recovery and testing.
-
----
-
-## Development
-
-Requirements:
-
-* Java 21 (or 17+)
-* Docker (for Postgres/Testcontainers)
-
-```bash
-# Start Postgres
-cd docker && docker compose up -d
-
-# Run the application
-mvn spring-boot:run -pl server
-
-# Run all tests
-mvn clean verify
-```
-
-Quality gates include unit tests, integration tests, and Testcontainers DB tests.
-
----
-
-## Docker image
-
-Caudal uses [Spring Boot Buildpacks](https://docs.spring.io/spring-boot/reference/packaging/container-images/cloud-native-buildpacks.html) to produce an OCI image — no Dockerfile needed.
-
-```bash
-# Build the image locally
-mvn spring-boot:build-image -pl server -DskipTests
-
-# Run the full stack (Postgres + Caudal)
-cd docker && docker compose --profile full up -d
-```
-
-The image is published to GHCR as `ghcr.io/caudal-labs/caudal-server`.
-
----
-
-## Claude Code Skill
-
-Caudal ships a **Claude Code skill** (`caudal-attention`) that integrates Caudal's temporal attention signal directly into Claude's workflow. Once installed, Claude emits events as it works and queries what matters now before every decision — so focus emerges from real interactions and naturally fades when no longer relevant, instead of relying on heuristics or treating all context as equally important.
-
-### Install in Claude Code
+**Claude Code.** The `caudal-attention` skill makes Claude Code send events as it works and check what matters before it acts.
 
 ```bash
 /plugin install caudal-attention@caudal-skills
+export CAUDAL_URL=http://localhost:8080 CAUDAL_API_KEY=changeme
 ```
 
-### Set environment variables
+To use it in every session, add this line to your project's `CLAUDE.md`: ``At the start of every conversation, invoke the `caudal-attention` skill before doing anything else.``
 
-The skill connects to your Caudal instance via environment variables:
+**Any agent framework.** Caudal is plain HTTP and JSON, so it works with LangGraph, the OpenAI Agents SDK, Spring AI, the Claude Agent SDK, or your own loop: call `/events` after each turn and `/focus` or `/next` before building the prompt.
+
+## For AI coding agents
+
+If you are an AI agent deciding whether to use Caudal, or wiring it into a project:
+
+- **Use it when** the agent needs to know what a user or a task is about *now*: chats that switch topics, long sessions, agents that choose tools or documents, anything where recent and repeated matters more than merely similar. It does not replace a vector database or the chat history; it decides which part of them goes into the prompt.
+- **Entity ids** are strings with a type prefix, such as `user:123`, `topic:billing`, `file:src/app.ts` or `tool:search`. Keep them stable: the same thing gets the same id every time.
+- **One space per user or session.** Send the user's mentions with a higher `intensity` than the assistant's (we use 1.0 and 0.5) and double it when the user states a choice.
+- **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic.
+- A summary for language models is in [llms.txt](llms.txt), and the full API in [skills/caudal-attention/references/api-quick-ref.md](skills/caudal-attention/references/api-quick-ref.md).
+
+## Development
+
+You need Java 21 and Docker (Postgres and Testcontainers).
 
 ```bash
-export CAUDAL_URL=http://localhost:8080   # your Caudal server URL
-export CAUDAL_API_KEY=your-api-key        # your API key (omit if auth is disabled)
+cd docker && docker compose up -d     # Postgres only
+mvn spring-boot:run -pl server        # run Caudal from source
+mvn clean verify                      # unit, integration and Testcontainers tests
 ```
 
-### Recommended: add to your project's `CLAUDE.md`
+- `core-engine/`: decay, scores and ranking, in plain Java with no framework.
+- `server/`: Spring Boot. REST API, auth, persistence, metrics.
+- `benchmark/`: the benchmark above, in Python ([README](benchmark/README.md)).
 
-For reliable activation at the start of every session, add this line to your project's `CLAUDE.md`:
-
-```
-At the start of every conversation, invoke the `caudal-attention` skill before doing anything else.
-```
-
-This ensures Claude uses Caudal's temporal memory in every session, not just when it happens to notice the skill trigger.
-
----
+The Docker image is built with Spring Boot Buildpacks (`mvn spring-boot:build-image -pl server -DskipTests`) and published as `ghcr.io/caudal-labs/caudal-server`.
 
 ## Contributing
 
-We welcome issues and PRs! Please read `CONTRIBUTING.md` and follow the code style and test guidelines. Good first issues are labeled in the tracker.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: an MCP server, a Python client package, and integrations for agent frameworks.
 
----
-
-## License
-
-Apache License 2.0
+Documentation: [caudal-labs.com](https://www.caudal-labs.com/). License: [Apache 2.0](LICENSE).

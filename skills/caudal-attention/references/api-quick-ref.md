@@ -48,7 +48,7 @@ zero-latency top-down control.
 | `events[].dst` | yes | — | Destination entity identifier |
 | `events[].intensity` | no | 1.0 | How impactful this event is (0.1 - 10.0) |
 | `events[].type` | no | null | Semantic label (chat, edit, tool_use, etc.) |
-| `events[].timestamp` | no | null | ISO-8601 original occurrence time (for auditing) |
+| `events[].timestamp` | no | null | ISO-8601 time the event happened. Used for decay when the server runs with `CAUDAL_DECAY_CLOCK=event`; otherwise kept for auditing |
 | `events[].attrs` | no | null | Free-form key-value metadata |
 
 **Modulation fields (optional):**

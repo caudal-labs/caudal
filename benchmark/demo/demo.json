@@ -1,0 +1,549 @@
+{
+  "step": 10,
+  "items": {
+    "stroller:koala-trek": "Koala Trek",
+    "stroller:brisa-duo": "Brisa Duo",
+    "stroller:nuvi-glide": "Nuvi Glide",
+    "car:velora-x3": "Velora X3",
+    "car:tamaro-gt": "Tamaro GT"
+  },
+  "chat": [
+    {
+      "t": 0,
+      "speaker": "user",
+      "text": "I'm shopping for a stroller. Any good ones?"
+    },
+    {
+      "t": 20,
+      "speaker": "assistant",
+      "text": "Three to look at: the Koala Trek, the Brisa Duo and the Nuvi Glide."
+    },
+    {
+      "t": 60,
+      "speaker": "user",
+      "text": "How much do they weigh?"
+    },
+    {
+      "t": 80,
+      "speaker": "assistant",
+      "text": "Koala Trek 7.3 kg, Brisa Duo 9.1 kg, Nuvi Glide 8.4 kg."
+    },
+    {
+      "t": 120,
+      "speaker": "user",
+      "text": "I like the Koala Trek stroller best."
+    },
+    {
+      "t": 140,
+      "speaker": "assistant",
+      "text": "Good choice, it also folds with one hand."
+    },
+    {
+      "t": 180,
+      "speaker": "user",
+      "text": "Different subject: my car lease ends next month."
+    },
+    {
+      "t": 200,
+      "speaker": "assistant",
+      "text": "Two good EVs: the Velora X3 and the Tamaro GT."
+    },
+    {
+      "t": 240,
+      "speaker": "user",
+      "text": "What range do they have?"
+    },
+    {
+      "t": 260,
+      "speaker": "assistant",
+      "text": "Velora X3: 480 km. Tamaro GT: 410 km."
+    },
+    {
+      "t": 300,
+      "speaker": "user",
+      "text": "And the charging time?"
+    },
+    {
+      "t": 320,
+      "speaker": "assistant",
+      "text": "Velora X3: 35 minutes. Tamaro GT: 50 minutes."
+    },
+    {
+      "t": 360,
+      "speaker": "user",
+      "text": "OK, I'll think about the car later."
+    },
+    {
+      "t": 380,
+      "speaker": "assistant",
+      "text": "Sure, the car can wait."
+    }
+  ],
+  "question": {
+    "t": 420,
+    "text": "Going back to the strollers: how much did the one I liked weigh?"
+  },
+  "frames": [
+    {
+      "t": 0,
+      "scores": {
+        "stroller:koala-trek": 0.0,
+        "stroller:brisa-duo": 0.0,
+        "stroller:nuvi-glide": 0.0,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 10,
+      "scores": {
+        "stroller:koala-trek": 0.0,
+        "stroller:brisa-duo": 0.0,
+        "stroller:nuvi-glide": 0.0,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 20,
+      "scores": {
+        "stroller:koala-trek": 0.5,
+        "stroller:brisa-duo": 0.5,
+        "stroller:nuvi-glide": 0.5,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 30,
+      "scores": {
+        "stroller:koala-trek": 0.5,
+        "stroller:brisa-duo": 0.5,
+        "stroller:nuvi-glide": 0.5,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 40,
+      "scores": {
+        "stroller:koala-trek": 0.42045,
+        "stroller:brisa-duo": 0.42045,
+        "stroller:nuvi-glide": 0.42045,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 50,
+      "scores": {
+        "stroller:koala-trek": 0.42045,
+        "stroller:brisa-duo": 0.42045,
+        "stroller:nuvi-glide": 0.42045,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 60,
+      "scores": {
+        "stroller:koala-trek": 1.42045,
+        "stroller:brisa-duo": 1.42045,
+        "stroller:nuvi-glide": 1.42045,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 70,
+      "scores": {
+        "stroller:koala-trek": 1.353556405,
+        "stroller:brisa-duo": 1.353556405,
+        "stroller:nuvi-glide": 1.353556405,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 80,
+      "scores": {
+        "stroller:koala-trek": 1.694456405,
+        "stroller:brisa-duo": 1.694456405,
+        "stroller:nuvi-glide": 1.694456405,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 90,
+      "scores": {
+        "stroller:koala-trek": 1.694456405,
+        "stroller:brisa-duo": 1.694456405,
+        "stroller:nuvi-glide": 1.694456405,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 100,
+      "scores": {
+        "stroller:koala-trek": 1.5586555809645,
+        "stroller:brisa-duo": 1.5586555809645,
+        "stroller:nuvi-glide": 1.5586555809645,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 110,
+      "scores": {
+        "stroller:koala-trek": 1.4248683909645,
+        "stroller:brisa-duo": 1.4248683909645,
+        "stroller:nuvi-glide": 1.4248683909645,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 120,
+      "scores": {
+        "stroller:koala-trek": 3.4248683909645,
+        "stroller:brisa-duo": 1.4248683909645,
+        "stroller:nuvi-glide": 1.4248683909645,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 130,
+      "scores": {
+        "stroller:koala-trek": 3.310673478033048,
+        "stroller:brisa-duo": 1.3106734780330478,
+        "stroller:nuvi-glide": 1.3106734780330478,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 140,
+      "scores": {
+        "stroller:koala-trek": 3.379971829962048,
+        "stroller:brisa-duo": 1.1981718299620479,
+        "stroller:nuvi-glide": 1.1981718299620479,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 150,
+      "scores": {
+        "stroller:koala-trek": 3.379971829962048,
+        "stroller:brisa-duo": 1.1981718299620479,
+        "stroller:nuvi-glide": 1.1981718299620479,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 160,
+      "scores": {
+        "stroller:koala-trek": 3.20439532767799,
+        "stroller:brisa-duo": 1.10214532767799,
+        "stroller:nuvi-glide": 1.10214532767799,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 170,
+      "scores": {
+        "stroller:koala-trek": 2.842218311815086,
+        "stroller:brisa-duo": 1.007542691815086,
+        "stroller:nuvi-glide": 1.007542691815086,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 180,
+      "scores": {
+        "stroller:koala-trek": 2.842218311815086,
+        "stroller:brisa-duo": 1.007542691815086,
+        "stroller:nuvi-glide": 1.007542691815086,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 190,
+      "scores": {
+        "stroller:koala-trek": 2.6945760310444213,
+        "stroller:brisa-duo": 0.9267940060444217,
+        "stroller:nuvi-glide": 0.9267940060444217,
+        "car:velora-x3": 0.0,
+        "car:tamaro-gt": 0.0
+      }
+    },
+    {
+      "t": 200,
+      "scores": {
+        "stroller:koala-trek": 2.3900213784053057,
+        "stroller:brisa-duo": 0.8472426495473059,
+        "stroller:nuvi-glide": 0.8472426495473059,
+        "car:velora-x3": 0.5,
+        "car:tamaro-gt": 0.5
+      }
+    },
+    {
+      "t": 210,
+      "scores": {
+        "stroller:koala-trek": 2.3900213784053057,
+        "stroller:brisa-duo": 0.8472426495473059,
+        "stroller:nuvi-glide": 0.8472426495473059,
+        "car:velora-x3": 0.5,
+        "car:tamaro-gt": 0.5
+      }
+    },
+    {
+      "t": 220,
+      "scores": {
+        "stroller:koala-trek": 2.265868984505254,
+        "stroller:brisa-duo": 0.7793410796827542,
+        "stroller:nuvi-glide": 0.7793410796827542,
+        "car:velora-x3": 0.42045,
+        "car:tamaro-gt": 0.42045
+      }
+    },
+    {
+      "t": 230,
+      "scores": {
+        "stroller:koala-trek": 2.0097689771010216,
+        "stroller:brisa-duo": 0.7124463440043295,
+        "stroller:nuvi-glide": 0.7124463440043295,
+        "car:velora-x3": 0.42045,
+        "car:tamaro-gt": 0.42045
+      }
+    },
+    {
+      "t": 240,
+      "scores": {
+        "stroller:koala-trek": 2.0097689771010216,
+        "stroller:brisa-duo": 0.7124463440043295,
+        "stroller:nuvi-glide": 0.7124463440043295,
+        "car:velora-x3": 1.42045,
+        "car:tamaro-gt": 1.42045
+      }
+    },
+    {
+      "t": 250,
+      "scores": {
+        "stroller:koala-trek": 1.905369229070468,
+        "stroller:brisa-duo": 0.6553479139052281,
+        "stroller:nuvi-glide": 0.6553479139052281,
+        "car:velora-x3": 1.353556405,
+        "car:tamaro-gt": 1.353556405
+      }
+    },
+    {
+      "t": 260,
+      "scores": {
+        "stroller:koala-trek": 1.690014732844249,
+        "stroller:brisa-duo": 0.5990961306732406,
+        "stroller:nuvi-glide": 0.5990961306732406,
+        "car:velora-x3": 1.694456405,
+        "car:tamaro-gt": 1.694456405
+      }
+    },
+    {
+      "t": 270,
+      "scores": {
+        "stroller:koala-trek": 1.690014732844249,
+        "stroller:brisa-duo": 0.5990961306732406,
+        "stroller:nuvi-glide": 0.5990961306732406,
+        "car:velora-x3": 1.694456405,
+        "car:tamaro-gt": 1.694456405
+      }
+    },
+    {
+      "t": 280,
+      "scores": {
+        "stroller:koala-trek": 1.6022249847253565,
+        "stroller:brisa-duo": 0.5510820608029062,
+        "stroller:nuvi-glide": 0.5510820608029062,
+        "car:velora-x3": 1.5586555809645,
+        "car:tamaro-gt": 1.5586555809645
+      }
+    },
+    {
+      "t": 290,
+      "scores": {
+        "stroller:koala-trek": 1.421133388848729,
+        "stroller:brisa-duo": 0.5037799362831281,
+        "stroller:nuvi-glide": 0.5037799362831281,
+        "car:velora-x3": 1.4248683909645,
+        "car:tamaro-gt": 1.4248683909645
+      }
+    },
+    {
+      "t": 300,
+      "scores": {
+        "stroller:koala-trek": 1.421133388848729,
+        "stroller:brisa-duo": 0.5037799362831281,
+        "stroller:nuvi-glide": 0.5037799362831281,
+        "car:velora-x3": 2.4248683909645,
+        "car:tamaro-gt": 2.4248683909645
+      }
+    },
+    {
+      "t": 310,
+      "scores": {
+        "stroller:koala-trek": 1.3473109896555524,
+        "stroller:brisa-duo": 0.46340490492916386,
+        "stroller:nuvi-glide": 0.46340490492916386,
+        "car:velora-x3": 2.310673478033048,
+        "car:tamaro-gt": 2.310673478033048
+      }
+    },
+    {
+      "t": 320,
+      "scores": {
+        "stroller:koala-trek": 1.195031066682896,
+        "stroller:brisa-duo": 0.4236285484204824,
+        "stroller:nuvi-glide": 0.4236285484204824,
+        "car:velora-x3": 2.539071829962048,
+        "car:tamaro-gt": 2.539071829962048
+      }
+    },
+    {
+      "t": 330,
+      "scores": {
+        "stroller:koala-trek": 1.195031066682896,
+        "stroller:brisa-duo": 0.4236285484204824,
+        "stroller:nuvi-glide": 0.4236285484204824,
+        "car:velora-x3": 2.539071829962048,
+        "car:tamaro-gt": 2.539071829962048
+      }
+    },
+    {
+      "t": 340,
+      "scores": {
+        "stroller:koala-trek": 1.132953811201354,
+        "stroller:brisa-duo": 0.38967718455493383,
+        "stroller:nuvi-glide": 0.38967718455493383,
+        "car:velora-x3": 2.36349532767799,
+        "car:tamaro-gt": 2.36349532767799
+      }
+    },
+    {
+      "t": 350,
+      "scores": {
+        "stroller:koala-trek": 1.0049016239736472,
+        "stroller:brisa-duo": 0.3562292463667836,
+        "stroller:nuvi-glide": 0.3562292463667836,
+        "car:velora-x3": 2.135105501815086,
+        "car:tamaro-gt": 2.135105501815086
+      }
+    },
+    {
+      "t": 360,
+      "scores": {
+        "stroller:koala-trek": 1.0049016239736472,
+        "stroller:brisa-duo": 0.3562292463667836,
+        "stroller:nuvi-glide": 0.3562292463667836,
+        "car:velora-x3": 2.135105501815086,
+        "car:tamaro-gt": 2.135105501815086
+      }
+    },
+    {
+      "t": 370,
+      "scores": {
+        "stroller:koala-trek": 0.9527008598392186,
+        "stroller:brisa-duo": 0.3276795444922439,
+        "stroller:nuvi-glide": 0.3276795444922439,
+        "car:velora-x3": 1.9874632210444214,
+        "car:tamaro-gt": 1.9874632210444214
+      }
+    },
+    {
+      "t": 380,
+      "scores": {
+        "stroller:koala-trek": 0.8450217755994401,
+        "stroller:brisa-duo": 0.2995531732698284,
+        "stroller:nuvi-glide": 0.2995531732698284,
+        "car:velora-x3": 1.7954102164763057,
+        "car:tamaro-gt": 1.7954102164763057
+      }
+    },
+    {
+      "t": 390,
+      "scores": {
+        "stroller:koala-trek": 0.8450217755994401,
+        "stroller:brisa-duo": 0.2995531732698284,
+        "stroller:nuvi-glide": 0.2995531732698284,
+        "car:velora-x3": 1.7954102164763057,
+        "car:tamaro-gt": 1.7954102164763057
+      }
+    },
+    {
+      "t": 400,
+      "scores": {
+        "stroller:koala-trek": 0.8011261530387987,
+        "stroller:brisa-duo": 0.27554572896352786,
+        "stroller:nuvi-glide": 0.27554572896352786,
+        "car:velora-x3": 1.6712578225762542,
+        "car:tamaro-gt": 1.6712578225762542
+      }
+    },
+    {
+      "t": 410,
+      "scores": {
+        "stroller:koala-trek": 0.7105788111015691,
+        "stroller:brisa-duo": 0.25189426340259863,
+        "stroller:nuvi-glide": 0.25189426340259863,
+        "car:velora-x3": 1.5097604510349256,
+        "car:tamaro-gt": 1.5097604510349256
+      }
+    },
+    {
+      "t": 420,
+      "scores": {
+        "stroller:koala-trek": 0.7105788111015691,
+        "stroller:brisa-duo": 0.25189426340259863,
+        "stroller:nuvi-glide": 0.25189426340259863,
+        "car:velora-x3": 1.5097604510349256,
+        "car:tamaro-gt": 1.5097604510349256
+      }
+    }
+  ],
+  "from_cue": {
+    "stroller:koala-trek": 0.4061274015181303,
+    "stroller:brisa-duo": 0.052558938634213986,
+    "stroller:nuvi-glide": 0.052558938634213986
+  },
+  "replies": {
+    "without": {
+      "turns": [
+        8,
+        9,
+        10,
+        11,
+        12,
+        13
+      ],
+      "item": "unknown",
+      "answer": "The turns I see only cover cars (Velora X3 and Tamaro GT), not strollers, so I can't tell which stroller you liked or its weight."
+    },
+    "with": {
+      "turns": [
+        2,
+        3,
+        4,
+        5,
+        12,
+        13
+      ],
+      "item": "Koala Trek",
+      "answer": "The Koala Trek weighs 7.3 kg."
+    }
+  }
+}
