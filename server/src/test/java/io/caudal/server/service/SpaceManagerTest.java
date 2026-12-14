@@ -76,4 +76,49 @@ class SpaceManagerTest {
                 .getEdge(new EdgeKey("user", "topic:x")).lastUpdatedBucket();
         assertThat(lastUpdated).isEqualTo(now);
     }
+
+    private static double score(SpaceManager manager, String space, String dst) {
+        return manager.next(space, "user", 5).stream()
+                .filter(i -> i.id().equals(dst)).findFirst().orElseThrow().score();
+    }
+
+    @Test
+    void halfLife_perSpace_decaysThatSpaceOnly() {
+        SpaceManager manager = manager(DecayClock.EVENT);
+        Instant fourMinutesAgo = Instant.now().minus(Duration.ofMinutes(4));
+        manager.setHalfLife("chat", 120.0);
+
+        manager.applyEvents("chat", List.of(event("topic:a", 1.0, fourMinutesAgo)));
+        manager.applyEvents("work", List.of(event("topic:a", 1.0, fourMinutesAgo)));
+
+        // Four minutes at a 2-minute half-life leave about a quarter; the default keeps about 80%.
+        assertThat(score(manager, "chat", "topic:a")).isBetween(0.2, 0.3);
+        assertThat(score(manager, "work", "topic:a")).isBetween(0.75, 0.85);
+    }
+
+    @Test
+    void halfLife_changeAppliesToAnExistingSpace_andNullGoesBackToDefault() {
+        SpaceManager manager = manager(DecayClock.EVENT);
+        manager.applyEvents("s", List.of(event("topic:a", 1.0, Instant.now().minus(Duration.ofMinutes(4)))));
+        double before = score(manager, "s", "topic:a");
+
+        manager.setHalfLife("s", 120.0);
+        assertThat(score(manager, "s", "topic:a")).isLessThan(before);
+        assertThat(manager.halfLifeOverride("s")).isEqualTo(120.0);
+
+        manager.setHalfLife("s", null);
+        assertThat(score(manager, "s", "topic:a")).isEqualTo(before);
+        assertThat(manager.configFor("s")).isEqualTo(SpaceConfig.DEFAULT);
+    }
+
+    @Test
+    void deleteSpace_forgetsItsHalfLife() {
+        SpaceManager manager = manager(DecayClock.ARRIVAL);
+        manager.setHalfLife("s", 120.0);
+        manager.applyEvents("s", List.of(event("topic:a", 1.0, null)));
+
+        manager.deleteSpace("s");
+
+        assertThat(manager.halfLifeOverride("s")).isNull();
+    }
 }

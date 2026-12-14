@@ -25,7 +25,9 @@ caudal:
   max-nodes: 10000
   max-edges: 100000
   min-score-to-keep: 0.000001
-  decay-per-bucket: 0.0253
+  decay-per-bucket: 0.0253   # halves a score in about 13.5 minutes
+  # half-life: 2m            # or set the half-life instead (env CAUDAL_HALF_LIFE); it wins over decay-per-bucket.
+  #                          # One space can also have its own: PUT /api/v1/spaces/{id}/settings
   deposit-scale: 1.0
   alpha: 1.0
   pathways:

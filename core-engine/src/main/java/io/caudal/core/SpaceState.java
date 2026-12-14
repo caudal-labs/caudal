@@ -11,7 +11,7 @@ import java.util.Set;
 public final class SpaceState {
 
     private final String spaceId;
-    private final SpaceConfig config;
+    private SpaceConfig config;
     private final Map<EdgeKey, EdgeState> edges;
     private final Map<String, List<EdgeKey>> outgoing;
     private final Map<String, Modulation> modulations;
@@ -32,6 +32,17 @@ public final class SpaceState {
 
     public SpaceConfig config() {
         return config;
+    }
+
+    /**
+     * Replaces the config, for example to change the space's decay. Edges keep their stored
+     * score and bucket, so the new decay applies from each edge's last update onwards.
+     */
+    public void setConfig(SpaceConfig config) {
+        if (config == null) {
+            throw new IllegalArgumentException("config must not be null");
+        }
+        this.config = config;
     }
 
     public Map<EdgeKey, EdgeState> edges() {

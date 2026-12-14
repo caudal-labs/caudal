@@ -118,6 +118,96 @@ paths:
           $ref: '#/components/responses/Unauthorized'
 
   # -------------------------------------------------------
+  # GET / PUT /spaces/{id}/settings
+  # -------------------------------------------------------
+  /spaces/{id}/settings:
+    get:
+      operationId: getSpaceSettings
+      tags: [Spaces]
+      summary: How fast a space forgets
+      description: |
+        Returns the space's half-life: the time after which its scores
+        halve. `source` is `space` when the space has its own half-life and
+        `server` when it uses the server default (`caudal.half-life` or
+        `caudal.decay-per-bucket`). Works for spaces that have no events yet.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The space identifier (e.g. `user:123`).
+          schema:
+            type: string
+            minLength: 1
+          example: "user:123"
+      responses:
+        '200':
+          description: The space's settings.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceSettings'
+              example:
+                space: "user:123"
+                halfLifeSeconds: 810.0
+                decayPerBucket: 0.0253
+                bucketSizeSeconds: 30
+                source: "server"
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+    put:
+      operationId: putSpaceSettings
+      tags: [Spaces]
+      summary: Set how fast a space forgets
+      description: |
+        Gives one space its own half-life, so one server can hold spaces
+        that forget at different speeds. Suggested values:
+
+        | Use | Half-life in seconds |
+        |---|---|
+        | Chat, where users switch topics and come back within minutes | 120 (2 minutes) |
+        | A working session: coding, research, a support ticket | 810 (13.5 minutes, the default) |
+        | A project or an account over days | 86400 (1 day) or more |
+
+        The setting is saved and survives restarts. It applies at once,
+        also to existing edges (from each edge's last update). Send
+        `{"halfLifeSeconds": null}` to go back to the server default.
+        Decay happens in steps of `bucketSizeSeconds`, so a half-life
+        shorter than a few buckets makes scores change in coarse steps.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          description: The space identifier (e.g. `user:123`).
+          schema:
+            type: string
+            minLength: 1
+          example: "user:123"
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpaceSettingsRequest'
+            example:
+              halfLifeSeconds: 120
+      responses:
+        '200':
+          description: The space's settings after the change.
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SpaceSettings'
+              example:
+                space: "user:123"
+                halfLifeSeconds: 120.0
+                decayPerBucket: 0.1591
+                bucketSizeSeconds: 30
+                source: "space"
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+  # -------------------------------------------------------
   # POST /events
   # -------------------------------------------------------
   /events:
@@ -249,9 +339,17 @@ paths:
         involving each entity — recent activity scores higher, old activity
         fades toward zero.
 
-        Use this before every agent decision to determine **what to pay
-        attention to**: which topics to prioritize, which tools to prefer,
-        which users are most active.
+        `/focus` adds up every edge that touches an entity, in both
+        directions. Entities that are often listed or compared together
+        score high even if the user never chose them, so use `/focus` for
+        "what is busy in this space".
+
+        To ask **what one user or session is on now**, use
+        `GET /next?src=<their node>` (for example `src=user:123`): it ranks
+        only that node's own edges. To ask **what the user means within a
+        topic** ("the one I liked" after "going back to the strollers"),
+        use `GET /next?src=topic:stroller`. In the Caudal benchmark this
+        choice raised accuracy from 0.55 (`/focus`) to 0.86.
       parameters:
         - name: space
           in: query
@@ -314,6 +412,13 @@ paths:
 
         Use this for contextual recommendations, tool selection, or
         generating follow-up suggestions based on a specific entity.
+
+        **What the user is on now:** pass the user's or session's own node
+        as `src` (for example `src=user:123`, the node you send as `src` in
+        their events). **What the user means within a topic:** pass the
+        topic (`src=topic:stroller`); this works when events link the topic
+        to its items, for example by sending an edge in both directions
+        between entities mentioned in the same message.
       parameters:
         - name: space
           in: query
@@ -510,6 +615,39 @@ components:
 
   # ----- Schemas -----
   schemas:
+    SpaceSettings:
+      type: object
+      description: How a space forgets.
+      required: [space, halfLifeSeconds, decayPerBucket, bucketSizeSeconds, source]
+      properties:
+        space:
+          type: string
+        halfLifeSeconds:
+          type: number
+          format: double
+          description: Scores halve after this many seconds.
+        decayPerBucket:
+          type: number
+          format: double
+          description: The share of a score lost per bucket, derived from the half-life.
+        bucketSizeSeconds:
+          type: integer
+          format: int64
+          description: The server's time step. Decay happens once per bucket.
+        source:
+          type: string
+          enum: [space, server]
+          description: "`space` when the space has its own half-life, `server` when it uses the server default."
+    SpaceSettingsRequest:
+      type: object
+      properties:
+        halfLifeSeconds:
+          type: number
+          format: double
+          nullable: true
+          minimum: 1
+          maximum: 31536000
+          description: The space's half-life in seconds, or null to use the server default.
 
     # === Event ingestion ===
 

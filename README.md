@@ -81,6 +81,9 @@ import httpx
 caudal = httpx.Client(base_url="http://localhost:8080/api/v1",
                       headers={"Authorization": "Bearer changeme"})
 
+# Chat moves fast: give each user's space a 2-minute half-life (the server default is 13.5).
+caudal.put("/spaces/user:123/settings", json={"halfLifeSeconds": 120})
+
 def remember(user: str, entities: list[str], weight: float = 1.0) -> None:
     """Call after each turn with the entities the turn mentions."""
     events = [{"src": user, "dst": e, "intensity": weight} for e in entities]
@@ -113,8 +116,8 @@ flowchart LR
 
 - **Space**: one memory, usually one per user or per session.
 - **Event**: an edge `src → dst` with an `intensity`. Every event adds to that edge's score.
-- **Decay**: every score halves after a fixed time (13.5 minutes by default). Old topics fade on their own; nothing has to be deleted.
-- **Queries**: `/focus` ranks everything in the space, `/next` ranks what follows from one entity, `/pathways` samples multi-step paths ("user → cars → Toyota → Yaris Cross"), useful for suggestions and for explaining why something is relevant.
+- **Decay**: every score halves after a fixed time, the half-life. Old topics fade on their own; nothing has to be deleted. The server default is 13.5 minutes, and each space can have its own (see [How fast to forget](#how-fast-to-forget)).
+- **Queries**: `/focus` ranks everything in the space, `/next` ranks what follows from one entity, `/pathways` samples multi-step paths ("user → cars → Toyota → Yaris Cross"), useful for suggestions and for explaining why something is relevant. See [Which query to use](#which-query-to-use).
 - **Modulation**: turn an entity down ("forget the cars", attention `0.05`) or up, without deleting its history.
 - **Durable**: events go to a Postgres log first, with snapshots every 5 minutes, so a restart gives the same scores.
 
@@ -129,6 +132,36 @@ Base path `/api/v1`. Auth: `Authorization: Bearer <api_key>`.
 | `GET /next?space=&src=&k=` | The top `k` entities linked from `src` now |
 | `POST /pathways` | Multi-step paths from a start entity; `mode`: `fast`, `balanced` or `deep` |
 | `POST /modulate` | Turn entities down (`attention` below 1) or up (above 1); `decay` sets how fast it wears off |
+| `GET`, `PUT /spaces/{id}/settings` | Read or set the space's half-life: `{"halfLifeSeconds": 120}`, or `null` for the server default |
+| `DELETE /spaces/{id}` | Delete a space, its history and its settings |
+
+### Which query to use
+
+| You want to know | Ask | Why |
+|---|---|---|
+| What this user or session is on now | `GET /next?src=user:123` | Ranks only that node's own edges: what the user mentioned, chose or worked on |
+| What the user means within a topic ("the one I liked", "that bug") | `GET /next?src=topic:stroller` | Ranks the items linked to the topic, most recent and most chosen first |
+| What is busy in the whole space | `GET /focus` | Adds up every edge touching an entity, in both directions, so things often listed or compared together score high even if nobody chose them |
+
+In the benchmark, asking `/next` from the user or the topic found the item the user meant in 86% of cases; `/focus` in 55%. For `/next` from a topic to work, send an edge in both directions between entities mentioned in the same message, as the Python example above does.
+
+### How fast to forget
+
+Each space forgets at the server's default rate unless you give it its own half-life:
+
+```bash
+curl -X PUT http://localhost:8080/api/v1/spaces/user:123/settings \
+  -H "Authorization: Bearer changeme" -H "Content-Type: application/json" \
+  -d '{"halfLifeSeconds": 120}'
+```
+
+| Use | Half-life |
+|---|---|
+| Chat, where users switch topics and come back within minutes | 2 minutes (`120`): best in the benchmark, 86% against 59% at 13.5 minutes |
+| A working session: coding, research, a support ticket | 13.5 minutes (`810`, the server default) |
+| A project or an account over days | 1 day (`86400`) or more |
+
+The setting is saved and survives restarts. Scores decay in steps of 30 seconds (`CAUDAL_BUCKET_SIZE_SECONDS`), so very short half-lives change in coarse steps. Don't change the bucket size on a server that already has data: stored scores count time in buckets.
 
 <details>
 <summary>Request and response examples for pathways and modulation</summary>
@@ -173,7 +206,8 @@ curl -X POST http://localhost:8080/api/v1/events \
 |---|---|---|
 | `CAUDAL_API_KEY` | `changeme` | The key clients send as `Bearer` |
 | `CAUDAL_AUTH_DISABLED` | `false` | `true` accepts requests without a key (local development only) |
-| `CAUDAL_DECAY_PER_BUCKET` | `0.0253` | How fast scores fade, per 30 seconds. `0.0253` halves a score in 13.5 minutes; `0.1591` in 2 minutes, which suited chat best in the benchmark. Formula: `1 - 0.5^(30 / half-life in seconds)` |
+| `CAUDAL_HALF_LIFE` | none | The server's default half-life, such as `2m` or `810s`. Wins over `CAUDAL_DECAY_PER_BUCKET`. A space's own setting wins over both |
+| `CAUDAL_DECAY_PER_BUCKET` | `0.0253` | The same default as a share lost per 30 seconds: `0.0253` halves a score in 13.5 minutes. Formula: `1 - 0.5^(30 / half-life in seconds)` |
 | `CAUDAL_DECAY_CLOCK` | `arrival` | `event` decays from each event's `timestamp`, for replaying history or sending events late |
 
 ## Integrations
@@ -209,7 +243,8 @@ If you are an AI agent deciding whether to use Caudal, or wiring it into a proje
 - **Use it when** the agent needs to know what a user or a task is about *now*: chats that switch topics, long sessions, agents that choose tools or documents, anything where recent and repeated matters more than merely similar. It does not replace a vector database or the chat history; it decides which part of them goes into the prompt.
 - **Entity ids** are strings with a type prefix, such as `user:123`, `topic:billing`, `file:src/app.ts` or `tool:search`. Keep them stable: the same thing gets the same id every time.
 - **One space per user or session.** Send the user's mentions with a higher `intensity` than the assistant's (we use 1.0 and 0.5) and double it when the user states a choice.
-- **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic.
+- **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic. Use `/focus` only for "what is busy in this space".
+- **For chat, set the space's half-life to 2 minutes** with `PUT /spaces/{id}/settings` `{"halfLifeSeconds": 120}`.
 - **Fastest way in:** the MCP server ([mcp-server/README.md](mcp-server/README.md)). The descriptions of its tools include these conventions.
 - A summary for language models is in [llms.txt](llms.txt), and the full API in [skills/caudal-attention/references/api-quick-ref.md](skills/caudal-attention/references/api-quick-ref.md).
 

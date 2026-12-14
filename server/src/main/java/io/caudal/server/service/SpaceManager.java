@@ -28,6 +28,7 @@ public class SpaceManager {
     private final SpaceConfig defaultConfig;
     private final DecayClock decayClock;
     private final Map<String, SpaceState> spaces = new ConcurrentHashMap<>();
+    private final Map<String, Double> halfLives = new ConcurrentHashMap<>();
     private final Map<String, ReadWriteLock> locks = new ConcurrentHashMap<>();
 
     @Autowired
@@ -63,7 +64,7 @@ public class SpaceManager {
         ReadWriteLock lock = lockFor(spaceId);
         lock.writeLock().lock();
         try {
-            SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, defaultConfig));
+            SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, configFor(id)));
             engine.applyEvents(space, events, event -> decayBucket(event, receivedBucket));
             if (modulations != null && !modulations.isEmpty()) {
                 engine.applyModulations(space, modulations);
@@ -84,7 +85,7 @@ public class SpaceManager {
         ReadWriteLock lock = lockFor(spaceId);
         lock.writeLock().lock();
         try {
-            SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, defaultConfig));
+            SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, configFor(id)));
             engine.applyModulations(space, modulations);
         } finally {
             lock.writeLock().unlock();
@@ -156,7 +157,7 @@ public class SpaceManager {
         ReadWriteLock lock = lockFor(snap.spaceId());
         lock.writeLock().lock();
         try {
-            spaces.put(snap.spaceId(), engine.restore(snap, defaultConfig));
+            spaces.put(snap.spaceId(), engine.restore(snap, configFor(snap.spaceId())));
         } finally {
             lock.writeLock().unlock();
         }
@@ -166,11 +167,51 @@ public class SpaceManager {
         ReadWriteLock lock = lockFor(spaceId);
         lock.writeLock().lock();
         try {
+            halfLives.remove(spaceId);
             return spaces.remove(spaceId) != null;
         } finally {
             lock.writeLock().unlock();
             locks.remove(spaceId);
         }
+    }
+
+    /**
+     * Sets how fast a space forgets: its scores halve every {@code halfLifeSeconds}.
+     * {@code null} goes back to the server default. Applies to the space now, and to the
+     * space if it is created later.
+     */
+    public void setHalfLife(String spaceId, Double halfLifeSeconds) {
+        ReadWriteLock lock = lockFor(spaceId);
+        lock.writeLock().lock();
+        try {
+            if (halfLifeSeconds == null) {
+                halfLives.remove(spaceId);
+            } else {
+                SpaceConfig.decayPerBucketForHalfLife(halfLifeSeconds, clock.bucketSizeSeconds());
+                halfLives.put(spaceId, halfLifeSeconds);
+            }
+            SpaceState space = spaces.get(spaceId);
+            if (space != null) {
+                space.setConfig(configFor(spaceId));
+            }
+        } finally {
+            lock.writeLock().unlock();
+        }
+    }
+
+    /** The space's own half-life in seconds, or null when it uses the server default. */
+    public Double halfLifeOverride(String spaceId) {
+        return halfLives.get(spaceId);
+    }
+
+    /** The config a space uses: the server default, with the space's half-life if it has one. */
+    public SpaceConfig configFor(String spaceId) {
+        Double halfLife = halfLives.get(spaceId);
+        if (halfLife == null) {
+            return defaultConfig;
+        }
+        return defaultConfig.withDecayPerBucket(
+                SpaceConfig.decayPerBucketForHalfLife(halfLife, clock.bucketSizeSeconds()));
     }
 
     public List<String> spaceIds() {

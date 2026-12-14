@@ -88,13 +88,12 @@ uv run pytest                      # unit tests, no server needed
 `caudal-up.sh` starts the server with `CAUDAL_DECAY_CLOCK=event`, so a replayed
 session decays from its own timestamps (see the server's `caudal.decay-clock`
 setting). The benchmark refuses to run against a server that ignores timestamps.
-To run at another decay rate, set the same `CAUDAL_DECAY_PER_BUCKET` for the server
-and the benchmark:
+`--decay-per-bucket` (or `CAUDAL_DECAY_PER_BUCKET`) sets the decay for every method.
+Each Caudal space gets the same rate as its own half-life through
+`PUT /spaces/{id}/settings`, so the server keeps its default and needs no restart:
 
 ```bash
-export CAUDAL_DECAY_PER_BUCKET=0.1591   # a half-life of 2 minutes
-./scripts/caudal-up.sh
-uv run caudal-bench rank --sessions data/heldout.jsonl
+uv run caudal-bench rank --sessions data/heldout.jsonl --decay-per-bucket 0.1591   # half-life 2 minutes
 ```
 
 The LLM layers need Anthropic credentials (`ant auth login`, or set
@@ -125,7 +124,7 @@ Responses are cached in `.cache/llm`, so a rerun costs nothing.
 `demo/record.py` replays a short chat into Caudal frame by frame and asks Claude Sonnet 5.5 the final question with and without Caudal's context (two calls, under $0.01); `demo/render.py` turns the result into `docs/assets/caudal-demo.gif`.
 
 ```bash
-CAUDAL_DECAY_PER_BUCKET=0.1591 ./scripts/caudal-up.sh
+./scripts/caudal-up.sh
 uv run --extra llm python demo/record.py
 uv run --with pillow python demo/render.py
 ```

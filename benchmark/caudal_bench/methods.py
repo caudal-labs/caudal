@@ -203,14 +203,17 @@ class CaudalFocus(Method):
     name = "caudal-focus"
     uses_caudal = True
 
-    def __init__(self, client: Caudal, run_id: str):
+    def __init__(self, client: Caudal, run_id: str, decay_per_bucket: float = DEFAULT_DECAY_PER_BUCKET):
         self.client, self.run_id = client, run_id
+        self.half_life_seconds = half_life_minutes(decay_per_bucket) * 60.0
 
     def start(self, session_id, anchor):
         super().start(session_id, anchor)
         self.space = f"bench:{self.run_id}:{self.name}:{session_id}"
         self.anchor = anchor
         self.client.delete_space(self.space)
+        # The space's own half-life, so the server's default decay does not matter.
+        self.client.set_half_life(self.space, self.half_life_seconds)
 
     def observe(self, obs):
         super().observe(obs)
@@ -267,5 +270,5 @@ def all_methods(client: Caudal | None, run_id: str, decay_per_bucket: float) -> 
         Recency(), Frequency(), Decayed(d), Bm25(), Bm25Decayed(d), DecayedCueDrop(d),
     ]
     if client is not None:
-        methods += [CaudalFocus(client, run_id), CaudalCue(client, run_id), CaudalUser(client, run_id)]
+        methods += [CaudalFocus(client, run_id, d), CaudalCue(client, run_id, d), CaudalUser(client, run_id, d)]
     return methods

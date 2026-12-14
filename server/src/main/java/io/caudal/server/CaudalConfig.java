@@ -27,7 +27,7 @@ public class CaudalConfig {
                 props.maxNodes(),
                 props.maxEdges(),
                 props.minScoreToKeep(),
-                props.decayPerBucket(),
+                props.effectiveDecayPerBucket(),
                 props.depositScale(),
                 props.alpha()
         );

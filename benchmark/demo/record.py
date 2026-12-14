@@ -11,8 +11,8 @@ asks "how much did the one I liked weigh?". The script:
    first from the cue topic:stroller (with Caudal).
 3. Asks Claude Sonnet 5.5 the question with each context and saves the replies.
 
-Needs Caudal on the event clock with a 2-minute half-life:
-    CAUDAL_DECAY_PER_BUCKET=0.1591 ./scripts/caudal-up.sh
+Needs Caudal on the event clock; each demo space gets a 2-minute half-life:
+    ./scripts/caudal-up.sh
     uv run --extra llm python demo/record.py
 Output: demo/demo.json, which demo/render.py turns into the GIF.
 """
@@ -57,6 +57,7 @@ CHAT = [  # (seconds, speaker, text, mentions, emphasis)
 ]
 QUESTION = (420, "Going back to the strollers: how much did the one I liked weigh?")
 BUDGET, RECENT = 6, 2
+HALF_LIFE = 120.0  # seconds: the half-life the benchmark found best for chat
 
 
 def turns() -> list[Turn]:
@@ -67,6 +68,7 @@ def turns() -> list[Turn]:
 def replay(client: Caudal, upto: float) -> str:
     """Ingest every turn up to `upto` seconds into a new space where `upto` is now."""
     space = f"demo:{uuid.uuid4().hex[:8]}"
+    client.set_half_life(space, HALF_LIFE)
     anchor = datetime.now(timezone.utc) - timedelta(seconds=upto)
     for turn in turns():
         if turn.t <= upto:

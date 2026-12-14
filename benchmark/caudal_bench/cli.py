@@ -176,7 +176,8 @@ def main(argv: list[str] | None = None) -> None:
     r.add_argument("--no-caudal", action="store_true", help="run only the Python baselines")
     r.add_argument("--decay-per-bucket", type=float,
                    default=float(os.environ.get("CAUDAL_DECAY_PER_BUCKET", DEFAULT_DECAY_PER_BUCKET)),
-                   help="must match the server's caudal.decay-per-bucket (default: $CAUDAL_DECAY_PER_BUCKET)")
+                   help="decay for every method; Caudal spaces get the same half-life through "
+                        "PUT /spaces/{id}/settings (default: $CAUDAL_DECAY_PER_BUCKET or 0.0253)")
     r.add_argument("--out", default=str(HERE / "results"))
     r.add_argument("--name", default=None)
     r.set_defaults(func=cmd_rank)

@@ -8,10 +8,10 @@ Key facts:
 
 - Run: `cd docker && docker compose --profile full up -d`, then the API is at http://localhost:8080/api/v1. Auth: `Authorization: Bearer <CAUDAL_API_KEY>` (default `changeme`).
 - Write: `POST /events` with `{"space": "user:123", "events": [{"src": "user:123", "dst": "topic:billing", "intensity": 1.0}]}`. Optional `timestamp` (ISO 8601) and `type` per event; optional `modulations`.
-- Read: `GET /next?space=&src=&k=` (ranked entities linked from `src`), `GET /focus?space=&k=` (ranked entities in the whole space), `POST /pathways` (multi-step paths from `start`).
+- Read: `GET /next?space=&src=&k=` (ranked entities linked from `src`), `GET /focus?space=&k=` (ranked entities in the whole space), `POST /pathways` (multi-step paths from `start`). To ask what a user is on now, use `/next` with `src` set to the user's node; to ask what the user means within a topic, `src` set to the topic. `/focus` is for what is busy in the whole space.
 - Forget or boost without deleting: `POST /modulate` with `{"space": ..., "modulations": [{"entity": "topic:cars", "attention": 0.05}]}`.
 - Conventions: one space per user or session; entity ids with a type prefix (`user:`, `topic:`, `file:`, `tool:`); user mentions at intensity 1.0, assistant mentions at 0.5, doubled when the user states a choice; also send edges between entities mentioned together, so `/next` from a topic reaches its items.
-- Tuning: `CAUDAL_DECAY_PER_BUCKET` sets the fade per 30 seconds (default 0.0253, a 13.5-minute half-life; 0.1591, a 2-minute half-life, suited chat best). `CAUDAL_DECAY_CLOCK=event` decays from event timestamps.
+- How fast to forget: scores halve after the half-life, 13.5 minutes by default. Set one space's own with `PUT /spaces/{id}/settings` `{"halfLifeSeconds": 120}` (2 minutes suited chat best), or the server default with `CAUDAL_HALF_LIFE=2m`. `CAUDAL_DECAY_CLOCK=event` decays from event timestamps.
 
 ## Docs
 

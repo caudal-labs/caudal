@@ -18,7 +18,7 @@ cd benchmark
 docker compose up -d --force-recreate caudal
 for _ in $(seq 1 60); do
   if curl -fs "http://localhost:${CAUDAL_PORT:-18080}/actuator/health" >/dev/null; then
-    echo "Caudal is up on http://localhost:${CAUDAL_PORT:-18080} (decay-per-bucket ${CAUDAL_DECAY_PER_BUCKET:-0.0253})"
+    echo "Caudal is up on http://localhost:${CAUDAL_PORT:-18080} (server default decay-per-bucket ${CAUDAL_DECAY_PER_BUCKET:-0.0253}; the benchmark sets each space's own half-life)"
     exit 0
   fi
   sleep 1

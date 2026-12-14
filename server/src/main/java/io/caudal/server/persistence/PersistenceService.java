@@ -10,7 +10,9 @@ import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.sql.Timestamp;
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.zip.GZIPInputStream;
 import java.util.zip.GZIPOutputStream;
 import org.slf4j.Logger;
@@ -128,9 +130,34 @@ public class PersistenceService {
             spaceId, Timestamp.from(before));
     }
 
+    /** Saves a space's half-life, or removes it (back to the server default) when null. */
+    public void saveHalfLife(String spaceId, Double halfLifeSeconds) {
+        if (halfLifeSeconds == null) {
+            jdbc.update("DELETE FROM space_settings WHERE space_id = ?", spaceId);
+            return;
+        }
+        // Update, then insert if there was no row: plain SQL that Postgres and H2 both accept.
+        int updated = jdbc.update(
+            "UPDATE space_settings SET half_life_seconds = ?, updated_at = now() WHERE space_id = ?",
+            halfLifeSeconds, spaceId);
+        if (updated == 0) {
+            jdbc.update("INSERT INTO space_settings (space_id, half_life_seconds) VALUES (?, ?)",
+                spaceId, halfLifeSeconds);
+        }
+    }
+
+    /** Every space's saved half-life in seconds, by space id. */
+    public Map<String, Double> loadHalfLives() {
+        Map<String, Double> halfLives = new HashMap<>();
+        jdbc.query("SELECT space_id, half_life_seconds FROM space_settings",
+            rs -> { halfLives.put(rs.getString("space_id"), rs.getDouble("half_life_seconds")); });
+        return halfLives;
+    }
+
     public void deleteSpaceData(String spaceId) {
         jdbc.update("DELETE FROM event_log WHERE space_id = ?", spaceId);
         jdbc.update("DELETE FROM snapshots WHERE space_id = ?", spaceId);
+        jdbc.update("DELETE FROM space_settings WHERE space_id = ?", spaceId);
         log.info("Deleted all persistence data for space={}", spaceId);
     }
 

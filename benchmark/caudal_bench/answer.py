@@ -114,7 +114,7 @@ def contexts(session: Session, client: Caudal | None, run_id: str, decay: float,
     """Replay the session and, at each probe, pick each strategy's context turns."""
     rankers: dict[str, Method] = {"decayed+cue+drop": DecayedCueDrop(decay)}
     if client is not None and any(s.startswith("caudal-user") for s in strategies):
-        rankers["caudal-user"] = CaudalUser(client, run_id)
+        rankers["caudal-user"] = CaudalUser(client, run_id, decay)
     end = datetime.now(timezone.utc) - timedelta(minutes=1)
     anchor = end - timedelta(seconds=max([t.t for t in session.turns] + [p.t for p in session.probes]))
     for m in rankers.values():

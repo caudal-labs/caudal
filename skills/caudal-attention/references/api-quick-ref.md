@@ -73,7 +73,10 @@ zero-latency top-down control.
 ## GET /focus — What matters right now?
 
 Returns the top-k most relevant entities, ranked by decayed cumulative
-interaction score.
+interaction score. It adds up every edge that touches an entity, in both
+directions, so it answers "what is busy in this space". To ask what one user
+or session is on now, use `GET /next?src=<their node>` instead; to ask what
+the user means within a topic, `GET /next?src=<topic>`.
 
 **Parameters:**
 
@@ -105,7 +108,9 @@ curl "$CAUDAL_URL/api/v1/focus?space=project:my-app&k=5" \
 ## GET /next — What's associated with this entity?
 
 Returns the top-k outgoing neighbors of a source entity, ranked by edge
-strength.
+strength. With `src` set to the user's or session's node, it answers "what is
+the user on now"; with `src` set to a topic, "what does the user mean within
+this topic".
 
 **Parameters:**
 
@@ -218,6 +223,28 @@ to emit). For zero extra latency, prefer embedding modulations in `POST /events`
 | Emitting events AND steering attention | Embed `modulations` in `POST /events` |
 | Only steering attention (no new events) | Use `POST /modulate` |
 | User says "stop thinking about X" | Either — whichever fits your current call |
+
+---
+
+## GET / PUT /spaces/{id}/settings — How fast a space forgets
+
+Scores halve after the space's half-life: the server default (13.5 minutes
+unless `CAUDAL_HALF_LIFE` says otherwise), or the space's own.
+
+```bash
+curl -X PUT "$CAUDAL_URL/api/v1/spaces/user:123/settings" \
+  -H "Authorization: Bearer $CAUDAL_API_KEY" -H "Content-Type: application/json" \
+  -d '{"halfLifeSeconds": 120}'
+```
+
+```json
+{ "space": "user:123", "halfLifeSeconds": 120.0, "decayPerBucket": 0.1591,
+  "bucketSizeSeconds": 30, "source": "space" }
+```
+
+`halfLifeSeconds` must be between 1 and 31536000 (one year); `null` goes back
+to the server default. Saved, so it survives restarts. Suggested: 120 for chat,
+810 (the default) for a working session, 86400 or more for a project over days.
 
 ---
 
