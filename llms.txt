@@ -1,0 +1,31 @@
+# Caudal
+
+> Caudal is an attention memory for AI agents: a small HTTP server that tells an agent what matters right now. The agent sends events (an edge src → dst with an intensity, such as "user:123 mentioned stroller:koala-trek"). Caudal keeps a score per edge that grows with every event and halves after a fixed time, and answers "what matters now" for a user, a topic or any entity. It is open source (Apache 2.0), written in Java with Spring Boot and Postgres, and runs with Docker.
+
+Use Caudal to choose what goes into an agent's prompt when users switch topics and come back to earlier ones, in long sessions, or to rank tools, files or documents by recent use. It does not replace a vector database or the chat history. In a benchmark of 300 conversations, Claude Sonnet 5.5 found the item the user meant 87% of the time from 5.6 lines picked with Caudal, against 50% from the last 6 messages and 99% from the whole 24-line chat.
+
+Key facts:
+
+- Run: `cd docker && docker compose --profile full up -d`, then the API is at http://localhost:8080/api/v1. Auth: `Authorization: Bearer <CAUDAL_API_KEY>` (default `changeme`).
+- Write: `POST /events` with `{"space": "user:123", "events": [{"src": "user:123", "dst": "topic:billing", "intensity": 1.0}]}`. Optional `timestamp` (ISO 8601) and `type` per event; optional `modulations`.
+- Read: `GET /next?space=&src=&k=` (ranked entities linked from `src`), `GET /focus?space=&k=` (ranked entities in the whole space), `POST /pathways` (multi-step paths from `start`).
+- Forget or boost without deleting: `POST /modulate` with `{"space": ..., "modulations": [{"entity": "topic:cars", "attention": 0.05}]}`.
+- Conventions: one space per user or session; entity ids with a type prefix (`user:`, `topic:`, `file:`, `tool:`); user mentions at intensity 1.0, assistant mentions at 0.5, doubled when the user states a choice; also send edges between entities mentioned together, so `/next` from a topic reaches its items.
+- Tuning: `CAUDAL_DECAY_PER_BUCKET` sets the fade per 30 seconds (default 0.0253, a 13.5-minute half-life; 0.1591, a 2-minute half-life, suited chat best). `CAUDAL_DECAY_CLOCK=event` decays from event timestamps.
+
+## Docs
+
+- [README](https://github.com/caudal-labs/caudal/blob/main/README.md): overview, quickstart, Python example, configuration
+- [API quick reference](https://github.com/caudal-labs/caudal/blob/main/skills/caudal-attention/references/api-quick-ref.md): every endpoint with request and response
+- [Benchmark results](https://github.com/caudal-labs/caudal/blob/main/benchmark/RESULTS.md): method, tables, how to reproduce
+
+## Integrations
+
+- [Claude Code skill](https://github.com/caudal-labs/caudal/blob/main/skills/caudal-attention/SKILL.md): `/plugin install caudal-attention@caudal-skills`
+- [Client examples](https://github.com/caudal-labs/caudal/tree/main/examples): Python, TypeScript, Java, Scala, curl
+- [Entity extraction prompt](https://github.com/caudal-labs/caudal/blob/main/benchmark/caudal_bench/extract.py): turns chat turns into Caudal events with a small model
+
+## Optional
+
+- [Documentation site](https://www.caudal-labs.com/)
+- [Contributing](https://github.com/caudal-labs/caudal/blob/main/CONTRIBUTING.md)
