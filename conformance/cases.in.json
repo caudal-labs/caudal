@@ -1,0 +1,125 @@
+{
+  "cases": [
+    {
+      "name": "decay and reinforcement",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "user:me", "dst": "topic:a", "intensity": 1, "bucket": 0},
+                   {"src": "user:me", "dst": "topic:b", "intensity": 2, "bucket": 0}]},
+        {"apply": [{"src": "user:me", "dst": "topic:a", "intensity": 1, "bucket": 10}]},
+        {"next": {"src": "user:me", "k": 5, "bucket": 20}},
+        {"next": {"src": "user:me", "k": 1, "bucket": 200}}
+      ]
+    },
+    {
+      "name": "an older event is added already decayed",
+      "config": {"decayPerBucket": 0.1},
+      "steps": [
+        {"apply": [{"src": "a", "dst": "b", "intensity": 1, "bucket": 10}]},
+        {"apply": [{"src": "a", "dst": "b", "intensity": 1, "bucket": 5}]},
+        {"next": {"src": "a", "k": 5, "bucket": 10}},
+        {"next": {"src": "a", "k": 5, "bucket": 12}}
+      ]
+    },
+    {
+      "name": "events in one batch at different buckets, in any order",
+      "config": {"decayPerBucket": 0.05},
+      "steps": [
+        {"apply": [{"src": "a", "dst": "b", "intensity": 2, "bucket": 8},
+                   {"src": "a", "dst": "b", "intensity": 1, "bucket": 3},
+                   {"src": "a", "dst": "c", "intensity": 1, "bucket": 6}]},
+        {"next": {"src": "a", "k": 5, "bucket": 8}}
+      ]
+    },
+    {
+      "name": "focus adds both directions",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "a", "dst": "b", "intensity": 1, "bucket": 0},
+                   {"src": "c", "dst": "b", "intensity": 2, "bucket": 0},
+                   {"src": "b", "dst": "d", "intensity": 0.5, "bucket": 1}]},
+        {"focus": {"k": 10, "bucket": 3}},
+        {"focus": {"k": 2, "bucket": 3}}
+      ]
+    },
+    {
+      "name": "ties rank by id",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "s", "dst": "zeta", "intensity": 1, "bucket": 0},
+                   {"src": "s", "dst": "alpha", "intensity": 1, "bucket": 0},
+                   {"src": "s", "dst": "mid", "intensity": 1, "bucket": 0}]},
+        {"next": {"src": "s", "k": 3, "bucket": 0}}
+      ]
+    },
+    {
+      "name": "modulation that fades with events",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "user:me", "dst": "topic:cars", "intensity": 3, "bucket": 0},
+                   {"src": "user:me", "dst": "topic:bikes", "intensity": 1, "bucket": 0}]},
+        {"modulate": [{"entity": "topic:cars", "attention": 0.1, "decay": 4}]},
+        {"next": {"src": "user:me", "k": 5, "bucket": 0}},
+        {"apply": [{"src": "x", "dst": "y", "intensity": 1, "bucket": 1},
+                   {"src": "x", "dst": "z", "intensity": 1, "bucket": 1}]},
+        {"next": {"src": "user:me", "k": 5, "bucket": 1}},
+        {"focus": {"k": 3, "bucket": 1}}
+      ]
+    },
+    {
+      "name": "modulation without decay holds, and 1.0 removes it",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "u", "dst": "a", "intensity": 1, "bucket": 0},
+                   {"src": "u", "dst": "b", "intensity": 1, "bucket": 0}]},
+        {"modulate": [{"entity": "a", "attention": 3.0, "decay": 0}]},
+        {"apply": [{"src": "x", "dst": "y", "intensity": 1, "bucket": 0}]},
+        {"next": {"src": "u", "k": 5, "bucket": 0}},
+        {"modulate": [{"entity": "a", "attention": 1.0, "decay": 0}]},
+        {"next": {"src": "u", "k": 5, "bucket": 0}}
+      ]
+    },
+    {
+      "name": "edges below the minimum score are dropped",
+      "config": {"decayPerBucket": 0.5, "minScoreToKeep": 0.001},
+      "steps": [
+        {"apply": [{"src": "a", "dst": "old", "intensity": 1, "bucket": 0}]},
+        {"apply": [{"src": "a", "dst": "new", "intensity": 1, "bucket": 20}]},
+        {"next": {"src": "a", "k": 5, "bucket": 20}},
+        {"edges": {}}
+      ]
+    },
+    {
+      "name": "above max edges the weakest go",
+      "config": {"decayPerBucket": 0.0253, "maxEdges": 3},
+      "steps": [
+        {"apply": [{"src": "u", "dst": "e1", "intensity": 1, "bucket": 0},
+                   {"src": "u", "dst": "e2", "intensity": 2, "bucket": 0},
+                   {"src": "u", "dst": "e3", "intensity": 3, "bucket": 0},
+                   {"src": "u", "dst": "e4", "intensity": 4, "bucket": 0},
+                   {"src": "u", "dst": "e5", "intensity": 5, "bucket": 0}]},
+        {"next": {"src": "u", "k": 10, "bucket": 0}},
+        {"edges": {}}
+      ]
+    },
+    {
+      "name": "a 2-minute half-life",
+      "config": {"decayPerBucket": 0.1591035847462855},
+      "steps": [
+        {"apply": [{"src": "user:me", "dst": "item:koala", "intensity": 2, "bucket": 0}]},
+        {"apply": [{"src": "user:me", "dst": "item:brisa", "intensity": 1, "bucket": 4}]},
+        {"next": {"src": "user:me", "k": 5, "bucket": 4}},
+        {"next": {"src": "user:me", "k": 5, "bucket": 8}}
+      ]
+    },
+    {
+      "name": "pathways on a chain have one answer",
+      "config": {"decayPerBucket": 0.0253},
+      "steps": [
+        {"apply": [{"src": "a", "dst": "b", "intensity": 1, "bucket": 0},
+                   {"src": "b", "dst": "c", "intensity": 1, "bucket": 0}]},
+        {"pathways": {"start": "a", "ants": 10, "maxSteps": 4, "k": 5, "bucket": 0}}
+      ]
+    }
+  ]
+}

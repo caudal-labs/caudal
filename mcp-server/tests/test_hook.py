@@ -100,3 +100,17 @@ def test_can_be_turned_off(monkeypatch, calls, capsys):
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"hook_event_name": "SessionStart", "cwd": CWD})))
     hook.main()
     assert calls == [] and capsys.readouterr().out == ""
+
+
+def test_embedded_mode_writes_the_local_file_the_mcp_server_reads(tmp_path, monkeypatch):
+    """With no CAUDAL_URL the hook records to ~/.caudal/caudal.db (here CAUDAL_DB)."""
+    from caudal_mcp.embedded import Store
+
+    monkeypatch.delenv("CAUDAL_URL", raising=False)
+    monkeypatch.delenv("CAUDAL_SPACE", raising=False)
+    monkeypatch.setenv("CAUDAL_DB", str(tmp_path / "c.db"))
+    run({"hook_event_name": "PostToolUse", "tool_name": "Edit",
+         "tool_input": {"file_path": f"{CWD}/src/pay.py"}})
+    out = run({"hook_event_name": "SessionStart"})
+    assert "file:src/pay.py (1.00)" in out["hookSpecificOutput"]["additionalContext"]
+    assert Store(tmp_path / "c.db").next("project:shop", "user:me", 5)[0]["id"] == "file:src/pay.py"

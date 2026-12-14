@@ -9,8 +9,11 @@ Claude what matters now. Standard library only, so it needs no install.
 
 It never blocks Claude: if Caudal is down or slow, the hook prints nothing and exits 0.
 
-Settings (environment): CAUDAL_URL (default http://localhost:8080), CAUDAL_API_KEY,
-CAUDAL_SPACE (default project:<name of the project folder>, the same default as the
+With no CAUDAL_URL it uses the embedded memory in ~/.caudal/caudal.db (or CAUDAL_DB),
+the same file the MCP server uses, through mcp-server/src/caudal_mcp/embedded.py.
+
+Settings (environment): CAUDAL_URL (a Caudal server; default none), CAUDAL_API_KEY,
+CAUDAL_DB, CAUDAL_HALF_LIFE, CAUDAL_SPACE (default project:<name of the project folder>, the same default as the
 MCP server), CAUDAL_ACTOR (default user:me), CAUDAL_HOOKS=off to turn the hooks off.
 """
 
@@ -35,7 +38,7 @@ NOT_FILES = {"e.g", "i.e", "etc"}
 
 def conf(cwd: str) -> dict:
     return {
-        "url": os.environ.get("CAUDAL_URL", "http://localhost:8080").rstrip("/"),
+        "url": (os.environ.get("CAUDAL_URL") or "").strip().rstrip("/") or None,
         "key": os.environ.get("CAUDAL_API_KEY") or None,
         "space": os.environ.get("CAUDAL_SPACE") or f"project:{Path(cwd).name}",
         "actor": os.environ.get("CAUDAL_ACTOR") or "user:me",
@@ -43,7 +46,23 @@ def conf(cwd: str) -> dict:
     }
 
 
+def embedded_store():
+    """The embedded engine that ships with the plugin, next to this folder."""
+    src = Path(__file__).resolve().parent.parent / "mcp-server" / "src"
+    if str(src) not in sys.path:
+        sys.path.insert(0, str(src))
+    from caudal_mcp.embedded import Store
+    return Store()
+
+
 def call(c: dict, method: str, path: str, body: dict | None = None, params: dict | None = None):
+    if not c["url"]:
+        store = embedded_store()
+        if path == "/events":
+            return store.events(body["space"], body["events"])
+        if path == "/next":
+            return {"items": store.next(params["space"], params["src"], int(params["k"]))}
+        raise ValueError(f"the embedded memory has no {path}")
     url = f"{c['url']}/api/v1{path}"
     if params:
         url += "?" + urllib.parse.urlencode(params)
