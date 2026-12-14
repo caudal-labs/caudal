@@ -2,6 +2,8 @@
 
 <!-- mcp-name: io.github.caudal-labs/caudal-mcp -->
 
+[![PyPI](https://img.shields.io/pypi/v/caudal-mcp.svg)](https://pypi.org/project/caudal-mcp/) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.caudal--labs%2Fcaudal--mcp-blue.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=caudal)
+
 An [MCP](https://modelcontextprotocol.io) server that gives any agent [Caudal](https://github.com/caudal-labs/caudal)'s attention memory: Claude Code, Claude Desktop, Cursor, VS Code, or your own agent. The agent records what comes up as it works and asks what matters now, with no code to write.
 
 | Tool | What it does |
@@ -27,8 +29,7 @@ You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which ru
 **Claude Code**
 
 ```bash
-claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
-  uvx --from "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server" caudal-mcp
+claude mcp add caudal -e CAUDAL_API_KEY=changeme -- uvx caudal-mcp
 ```
 
 **Claude Desktop, Cursor, VS Code and others**: add this to the client's MCP configuration (`claude_desktop_config.json`, `.cursor/mcp.json`, `.mcp.json`):
@@ -38,7 +39,7 @@ claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
   "mcpServers": {
     "caudal": {
       "command": "uvx",
-      "args": ["--from", "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server", "caudal-mcp"],
+      "args": ["caudal-mcp"],
       "env": { "CAUDAL_URL": "http://localhost:8080", "CAUDAL_API_KEY": "changeme" }
     }
   }
@@ -67,6 +68,10 @@ remember      ["file:tests/test_payments.py"]                                 st
 what_matters  about "topic:strollers"  ->  koala-trek 3.0, brisa-duo 1.0
 answer        "You liked the Koala Trek best."
 ```
+
+## Release
+
+Bump the version in `pyproject.toml` and in both places in `server.json`, merge, then push a tag `mcp-v<version>`. The `Publish MCP server` workflow tests it, uploads it to PyPI and updates the MCP Registry.
 
 ## Development
 

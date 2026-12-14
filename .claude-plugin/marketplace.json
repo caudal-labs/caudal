@@ -21,8 +21,6 @@
         "caudal": {
           "command": "uvx",
           "args": [
-            "--from",
-            "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server",
             "caudal-mcp"
           ]
         }
