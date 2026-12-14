@@ -178,14 +178,22 @@ curl -X POST http://localhost:8080/api/v1/events \
 
 ## Integrations
 
-**Claude Code.** The `caudal-attention` skill makes Claude Code send events as it works and check what matters before it acts.
+**MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Four tools, `remember`, `what_matters`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write.
 
 ```bash
+claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
+  uvx --from "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server" caudal-mcp
+```
+
+Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md).
+
+**Claude Code plugin.** Installs the MCP server and the `caudal-attention` skill, which tells Claude when to record and check what matters.
+
+```bash
+/plugin marketplace add caudal-labs/caudal
 /plugin install caudal-attention@caudal-skills
 export CAUDAL_URL=http://localhost:8080 CAUDAL_API_KEY=changeme
 ```
-
-To use it in every session, add this line to your project's `CLAUDE.md`: ``At the start of every conversation, invoke the `caudal-attention` skill before doing anything else.``
 
 **Any agent framework.** Caudal is plain HTTP and JSON, so it works with LangGraph, the OpenAI Agents SDK, Spring AI, the Claude Agent SDK, or your own loop: call `/events` after each turn and `/focus` or `/next` before building the prompt.
 
@@ -197,6 +205,7 @@ If you are an AI agent deciding whether to use Caudal, or wiring it into a proje
 - **Entity ids** are strings with a type prefix, such as `user:123`, `topic:billing`, `file:src/app.ts` or `tool:search`. Keep them stable: the same thing gets the same id every time.
 - **One space per user or session.** Send the user's mentions with a higher `intensity` than the assistant's (we use 1.0 and 0.5) and double it when the user states a choice.
 - **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic.
+- **Fastest way in:** the MCP server ([mcp-server/README.md](mcp-server/README.md)). The descriptions of its tools include these conventions.
 - A summary for language models is in [llms.txt](llms.txt), and the full API in [skills/caudal-attention/references/api-quick-ref.md](skills/caudal-attention/references/api-quick-ref.md).
 
 ## Development
@@ -211,12 +220,13 @@ mvn clean verify                      # unit, integration and Testcontainers tes
 
 - `core-engine/`: decay, scores and ranking, in plain Java with no framework.
 - `server/`: Spring Boot. REST API, auth, persistence, metrics.
+- `mcp-server/`: the MCP server, in Python ([README](mcp-server/README.md)).
 - `benchmark/`: the benchmark above, in Python ([README](benchmark/README.md)).
 
 The Docker image is built with Spring Boot Buildpacks (`mvn spring-boot:build-image -pl server -DskipTests`) and published as `ghcr.io/caudal-labs/caudal-server`.
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: an MCP server, a Python client package, and integrations for agent frameworks.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: a Python client package, hooks that send events from Claude Code automatically, and integrations for agent frameworks.
 
 Documentation: [caudal-labs.com](https://www.caudal-labs.com/). License: [Apache 2.0](LICENSE).
