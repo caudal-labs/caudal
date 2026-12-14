@@ -1,5 +1,7 @@
 # caudal-mcp
 
+<!-- mcp-name: io.github.caudal-labs/caudal-mcp -->
+
 An [MCP](https://modelcontextprotocol.io) server that gives any agent [Caudal](https://github.com/caudal-labs/caudal)'s attention memory: Claude Code, Claude Desktop, Cursor, VS Code, or your own agent. The agent records what comes up as it works and asks what matters now, with no code to write.
 
 | Tool | What it does |
@@ -42,6 +44,8 @@ claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
   }
 }
 ```
+
+In Claude Code, the [Caudal plugin](../README.md#integrations) installs this server together with hooks that record edits, reads and failed commands automatically.
 
 ## Settings
 

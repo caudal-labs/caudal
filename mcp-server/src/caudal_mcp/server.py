@@ -20,6 +20,7 @@ from pathlib import Path
 from typing import Any, Literal
 
 import logging
+from importlib.metadata import PackageNotFoundError, version
 
 import httpx
 from mcp.server.mcpserver import MCPServer
@@ -46,6 +47,11 @@ grows when the entity comes up and fades with time, so it can tell you what matt
 Scores are relative: compare them with each other, not with a fixed number."""
 
 DROP_ATTENTION = 0.05
+
+try:
+    VERSION = version("caudal-mcp")
+except PackageNotFoundError:  # running from a source tree without installing
+    VERSION = "0.0.0"
 
 
 class CaudalError(ToolError):
@@ -113,7 +119,7 @@ def build(caudal: Caudal | None = None, conf: dict | None = None) -> MCPServer:
     conf = conf or settings()
     client = caudal or Caudal(conf["url"], conf["api_key"])
     actor = conf["actor"]
-    server = MCPServer("caudal", instructions=INSTRUCTIONS, version="0.1.0",
+    server = MCPServer("caudal", instructions=INSTRUCTIONS, version=VERSION,
                        website_url="https://github.com/caudal-labs/caudal")
 
     def space_of(space: str | None) -> str:

@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.caudal-labs/caudal-mcp",
+  "title": "Caudal",
+  "description": "Attention memory for AI agents: remember what comes up, ask what matters now.",
+  "version": "0.1.0",
+  "repository": {
+    "url": "https://github.com/caudal-labs/caudal",
+    "source": "github",
+    "subfolder": "mcp-server"
+  },
+  "packages": [
+    {
+      "registryType": "pypi",
+      "identifier": "caudal-mcp",
+      "version": "0.1.0",
+      "transport": { "type": "stdio" },
+      "environmentVariables": [
+        { "name": "CAUDAL_URL", "description": "The Caudal server, default http://localhost:8080", "isRequired": false },
+        { "name": "CAUDAL_API_KEY", "description": "The Caudal server's API key", "isRequired": false, "isSecret": true },
+        { "name": "CAUDAL_SPACE", "description": "Which memory to use, default project:<working folder>", "isRequired": false }
+      ]
+    }
+  ]
+}
