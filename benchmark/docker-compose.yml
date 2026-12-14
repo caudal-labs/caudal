@@ -1,0 +1,33 @@
+# Caudal for the benchmark: built from this repository, with the event clock on,
+# so replayed sessions decay from their own timestamps. Start it with
+# scripts/caudal-up.sh, which builds the server jar first.
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: caudal
+      POSTGRES_USER: caudal
+      POSTGRES_PASSWORD: caudal
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U caudal"]
+      interval: 2s
+      timeout: 3s
+      retries: 20
+
+  caudal:
+    image: eclipse-temurin:21-jre
+    command: ["java", "-jar", "/app/caudal-server.jar"]
+    volumes:
+      - ../server/target/caudal-server.jar:/app/caudal-server.jar:ro
+    ports:
+      - "${CAUDAL_PORT:-18080}:8080"
+    environment:
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/caudal
+      SPRING_DATASOURCE_USERNAME: caudal
+      SPRING_DATASOURCE_PASSWORD: caudal
+      CAUDAL_AUTH_DISABLED: "true"
+      CAUDAL_DECAY_CLOCK: event
+      CAUDAL_DECAY_PER_BUCKET: ${CAUDAL_DECAY_PER_BUCKET:-0.0253}
+    depends_on:
+      postgres:
+        condition: service_healthy
