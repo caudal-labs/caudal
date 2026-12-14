@@ -3,7 +3,7 @@
   "name": "io.github.caudal-labs/caudal-mcp",
   "title": "Caudal",
   "description": "Attention memory for AI agents: remember what comes up, ask what matters now.",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "repository": {
     "url": "https://github.com/caudal-labs/caudal",
     "source": "github",
@@ -13,12 +13,37 @@
     {
       "registryType": "pypi",
       "identifier": "caudal-mcp",
-      "version": "0.1.0",
-      "transport": { "type": "stdio" },
+      "version": "0.2.0",
+      "transport": {
+        "type": "stdio"
+      },
       "environmentVariables": [
-        { "name": "CAUDAL_URL", "description": "The Caudal server, default http://localhost:8080", "isRequired": false },
-        { "name": "CAUDAL_API_KEY", "description": "The Caudal server's API key", "isRequired": false, "isSecret": true },
-        { "name": "CAUDAL_SPACE", "description": "Which memory to use, default project:<working folder>", "isRequired": false }
+        {
+          "name": "CAUDAL_URL",
+          "description": "A Caudal server to use; leave unset to keep the memory in a local file with no server",
+          "isRequired": false
+        },
+        {
+          "name": "CAUDAL_API_KEY",
+          "description": "The Caudal server's API key",
+          "isRequired": false,
+          "isSecret": true
+        },
+        {
+          "name": "CAUDAL_DB",
+          "description": "Without a server: the database file, default ~/.caudal/caudal.db",
+          "isRequired": false
+        },
+        {
+          "name": "CAUDAL_HALF_LIFE",
+          "description": "Without a server: how fast scores fade, such as 2m; default 13.5 minutes",
+          "isRequired": false
+        },
+        {
+          "name": "CAUDAL_SPACE",
+          "description": "Which memory to use, default project:<working folder>",
+          "isRequired": false
+        }
       ]
     }
   ]

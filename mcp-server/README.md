@@ -15,21 +15,14 @@ An [MCP](https://modelcontextprotocol.io) server that gives any agent [Caudal](h
 
 The server also sends the agent instructions on when to call each tool, so most agents use it without a prompt from you.
 
-## Run Caudal
-
-```bash
-git clone https://github.com/caudal-labs/caudal && cd caudal/docker
-docker compose --profile full up -d    # Caudal on http://localhost:8080, API key "changeme"
-```
-
 ## Add it to your agent
 
-You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the server with `uvx`.
+You need [uv](https://docs.astral.sh/uv/getting-started/installation/), which runs the server with `uvx`. Nothing else: by default Caudal runs inside the MCP server and saves to `~/.caudal/caudal.db`, so there is no server to start.
 
 **Claude Code**
 
 ```bash
-claude mcp add caudal -e CAUDAL_API_KEY=changeme -- uvx caudal-mcp
+claude mcp add caudal -- uvx caudal-mcp
 ```
 
 **Claude Desktop, Cursor, VS Code and others**: add this to the client's MCP configuration (`claude_desktop_config.json`, `.cursor/mcp.json`, `.mcp.json`):
@@ -37,23 +30,32 @@ claude mcp add caudal -e CAUDAL_API_KEY=changeme -- uvx caudal-mcp
 ```json
 {
   "mcpServers": {
-    "caudal": {
-      "command": "uvx",
-      "args": ["caudal-mcp"],
-      "env": { "CAUDAL_URL": "http://localhost:8080", "CAUDAL_API_KEY": "changeme" }
-    }
+    "caudal": { "command": "uvx", "args": ["caudal-mcp"] }
   }
 }
 ```
 
-In Claude Code, the [Caudal plugin](../README.md#integrations) installs this server together with hooks that record edits, reads and failed commands automatically.
+In Claude Code, the [Caudal plugin](../README.md#integrations) installs this server together with hooks that record edits, reads and failed commands automatically. The hooks write to the same local file.
+
+## Embedded or server
+
+| | Embedded (default) | A Caudal server |
+|---|---|---|
+| Set up | Nothing | Run the [Docker setup](../README.md#quickstart), then set `CAUDAL_URL` and `CAUDAL_API_KEY` |
+| Memory lives in | `~/.caudal/caudal.db` on this machine | PostgreSQL, behind the server |
+| Shared between | The agents and hooks on this machine | Every agent and machine that can reach the server |
+| Per-space half-life | No, one `CAUDAL_HALF_LIFE` for all | Yes, `PUT /spaces/{id}/settings` |
+
+Both give the same scores: the embedded engine is a port of the server's engine, and the same test cases run against both ([conformance/](../conformance)). To move to a server later, set `CAUDAL_URL`; the local file stays where it is.
 
 ## Settings
 
 | Variable | Default | What it does |
 |---|---|---|
-| `CAUDAL_URL` | `http://localhost:8080` | The Caudal server |
-| `CAUDAL_API_KEY` | none | Its API key |
+| `CAUDAL_URL` | none | A Caudal server, such as `http://localhost:8080`. When set, the embedded memory is not used |
+| `CAUDAL_API_KEY` | none | The server's API key |
+| `CAUDAL_DB` | `~/.caudal/caudal.db` | Embedded mode: the database file |
+| `CAUDAL_HALF_LIFE` | 13.5 minutes | Embedded mode: how fast scores fade, such as `2m` for chat or `1d` for a long project |
 | `CAUDAL_SPACE` | `project:<working folder>` | Which memory to use. The default gives each project its own. Every tool also takes a `space` argument. |
 | `CAUDAL_ACTOR` | `user:me` | The node that stands for the user or session |
 
@@ -71,11 +73,11 @@ answer        "You liked the Koala Trek best."
 
 ## Release
 
-Bump the version in `pyproject.toml` and in both places in `server.json`, merge, then push a tag `mcp-v<version>`. The `Publish MCP server` workflow tests it, uploads it to PyPI and updates the MCP Registry.
+Bump the version in `pyproject.toml` and in both places in `server.json`, add it to `CHANGELOG.md`, merge, then push a tag `mcp-v<version>`. The `Publish MCP server` workflow tests it, uploads it to PyPI and updates the MCP Registry.
 
 ## Development
 
 ```bash
-uv run pytest                                              # tests with a fake Caudal
+uv run pytest                                              # tests, embedded and with a fake server
 CAUDAL_TEST_URL=http://localhost:8080 CAUDAL_TEST_KEY=changeme uv run pytest   # plus a live round trip
 ```

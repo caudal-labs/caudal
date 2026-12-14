@@ -213,10 +213,10 @@ Most installs set four things; [docs/configuration.md](docs/configuration.md) ex
 
 ## Integrations
 
-**MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Four tools, `remember`, `what_matters`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write.
+**MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Four tools, `remember`, `what_matters`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write, and no server to run: by default the MCP server keeps the memory in a local file, `~/.caudal/caudal.db`, with the same engine as the server. Set `CAUDAL_URL` to share one memory across machines instead.
 
 ```bash
-claude mcp add caudal -e CAUDAL_API_KEY=changeme -- uvx caudal-mcp
+claude mcp add caudal -- uvx caudal-mcp
 ```
 
 Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md).
@@ -230,8 +230,9 @@ Configuration for other clients and an example session: [mcp-server/README.md](m
 ```bash
 /plugin marketplace add caudal-labs/caudal
 /plugin install caudal-attention@caudal-skills
-export CAUDAL_URL=http://localhost:8080 CAUDAL_API_KEY=changeme
 ```
+
+That's all: the hooks and the MCP server share the local file. To use a Caudal server instead, `export CAUDAL_URL=http://localhost:8080 CAUDAL_API_KEY=changeme`.
 
 The hooks never block Claude: if Caudal is down they do nothing. Turn them off with `CAUDAL_HOOKS=off`. Each project gets its own memory, named after its folder.
 
@@ -246,7 +247,8 @@ If you are an AI agent deciding whether to use Caudal, or wiring it into a proje
 - **One space per user or session.** Send the user's mentions with a higher `intensity` than the assistant's (we use 1.0 and 0.5) and double it when the user states a choice.
 - **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic. Use `/focus` only for "what is busy in this space".
 - **For chat, set the space's half-life to 2 minutes** with `PUT /spaces/{id}/settings` `{"halfLifeSeconds": 120}`.
-- **Fastest way in:** the MCP server ([mcp-server/README.md](mcp-server/README.md)). The descriptions of its tools include these conventions.
+- **Fastest way in:** the MCP server ([mcp-server/README.md](mcp-server/README.md)), which needs no server of its own. The descriptions of its tools include these conventions.
+- **Working on Caudal itself:** read [AGENTS.md](AGENTS.md) first. The engine exists twice, in Java and in Python, and the two must stay in step.
 - A summary for language models is in [llms.txt](llms.txt), and the full API in [skills/caudal-attention/references/api-quick-ref.md](skills/caudal-attention/references/api-quick-ref.md).
 
 ## Development

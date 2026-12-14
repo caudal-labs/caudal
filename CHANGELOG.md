@@ -6,6 +6,20 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Added
+- Embedded mode for the MCP server and the Claude Code hooks: with no `CAUDAL_URL`
+  they keep the memory in `~/.caudal/caudal.db` (`CAUDAL_DB`), so `uvx caudal-mcp`
+  works with no server. The engine is a Python port of the core engine,
+  `mcp-server/src/caudal_mcp/embedded.py`, standard library only
+- `conformance/`: test cases both engines must pass, run by `ConformanceTest` in
+  Java and `test_embedded.py` in Python
+- `AGENTS.md`: how to keep the two engines in step
+
+### Changed
+- caudal-mcp 0.2.0: without `CAUDAL_URL` it no longer calls
+  `http://localhost:8080` but uses the embedded memory. If you run a server on
+  that address, set `CAUDAL_URL=http://localhost:8080`
+
 ## [0.2.0] - 2026-12-14
 
 ### Added
