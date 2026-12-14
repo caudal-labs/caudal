@@ -137,6 +137,8 @@
                                 <importMapping>ModulationItem=io.caudal.server.dto.ModulationItem</importMapping>
                                 <importMapping>ModulateRequest=io.caudal.server.dto.ModulateRequest</importMapping>
                                 <importMapping>ModulateResponse=io.caudal.server.dto.ModulateResponse</importMapping>
+                                <importMapping>SpaceSettings=io.caudal.server.dto.SpaceSettings</importMapping>
+                                <importMapping>SpaceSettingsRequest=io.caudal.server.dto.SpaceSettingsRequest</importMapping>
                                 <importMapping>ErrorResponse=java.util.Map</importMapping>
                             </importMappings>
                         </configuration>

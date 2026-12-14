@@ -49,6 +49,14 @@ class Caudal:
         r = self._check(self._http.get("/next", params={"space": space, "src": src, "k": k}))
         return {item["id"]: item["score"] for item in r.json()["items"]}
 
+    def set_half_life(self, space: str, seconds: float | None) -> dict:
+        """Give one space its own half-life (PUT /spaces/{id}/settings); None resets it."""
+        r = self._http.put(f"/spaces/{space}/settings", json={"halfLifeSeconds": seconds})
+        if r.status_code in (404, 405):
+            raise CaudalError("This Caudal server has no per-space settings; rebuild it from the "
+                              "current source with REBUILD=1 ./scripts/caudal-up.sh")
+        return self._check(r).json()
+
     def delete_space(self, space: str) -> None:
         r = self._http.delete(f"/spaces/{space}")
         if r.status_code not in (200, 204, 404):

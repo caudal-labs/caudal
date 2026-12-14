@@ -1,5 +1,6 @@
 package io.caudal.server;
 
+import java.time.Duration;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "caudal")
@@ -9,6 +10,7 @@ public record CaudalProperties(
     int maxEdges,
     double minScoreToKeep,
     double decayPerBucket,
+    Duration halfLife,
     double depositScale,
     double alpha,
     long snapshotIntervalSeconds,
@@ -25,6 +27,18 @@ public record CaudalProperties(
      * backfilling past sessions. Events without a timestamp always use arrival time.
      */
     public enum DecayClock { ARRIVAL, EVENT }
+
+    /**
+     * The server's default decay per bucket: from {@code caudal.half-life} when it is set
+     * (for example {@code 2m}), otherwise {@code caudal.decay-per-bucket}.
+     */
+    public double effectiveDecayPerBucket() {
+        if (halfLife != null) {
+            return io.caudal.core.SpaceConfig.decayPerBucketForHalfLife(
+                    halfLife.toMillis() / 1000.0, bucketSizeSeconds);
+        }
+        return decayPerBucket;
+    }
 
     public record Pathways(ModeConfig fast, ModeConfig balanced, ModeConfig deep) {
 
@@ -63,6 +77,9 @@ public record CaudalProperties(
         }
         if (minScoreToKeep <= 0) {
             minScoreToKeep = 1e-6;
+        }
+        if (halfLife != null && (halfLife.isNegative() || halfLife.isZero())) {
+            throw new IllegalArgumentException("caudal.half-life must be positive");
         }
         if (decayPerBucket <= 0) {
             decayPerBucket = 0.0253;

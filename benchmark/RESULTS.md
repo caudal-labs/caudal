@@ -159,11 +159,20 @@ Five probes, so these are examples, not statistics (`results/hand-hl*.md`):
 
 ## What this means for Caudal
 
-- Change the default decay for chat, or document a rate per use case. A 2-minute
-  half-life with smaller time buckets (for example 5 seconds) fits chat sessions;
-  the current default suits slower work.
-- Document `/next?src=<user or session node>` as the way to ask what the user is on
-  now, or give `/focus` an option that counts only edges from one node.
+- ~~Change the default decay for chat, or document a rate per use case.~~ Done:
+  each space can have its own half-life (`PUT /spaces/{id}/settings`
+  `{"halfLifeSeconds": 120}`), and `CAUDAL_HALF_LIFE` sets the server default in
+  plain time. The README suggests a half-life per use case. The default stays at
+  13.5 minutes, which suits coding sessions, the MCP server and the hooks. Rerun
+  with the server at its default and each benchmark space set to 2 minutes:
+  caudal-user 0.86 on the held-out set with oracle labels, 0.86 with extracted
+  labels, as with the server-wide setting. Smaller time buckets are still open:
+  changing the bucket size on a server with data would corrupt stored scores, so it
+  needs a migration first.
+- ~~Document `/next?src=<user or session node>` as the way to ask what the user is
+  on now.~~ Done in the API description of `/focus` and `/next`, the README ("Which
+  query to use"), the API reference and `llms.txt`. A `/focus` option that counts
+  only one node's edges would duplicate `/next` from that node, so it was not added.
 - Look at two-speed decay: keep a fast and a slow score, so an aside fades fast
   while the main thread stays.
 - Pitch Caudal as the attention layer you do not have to build, not as a smarter

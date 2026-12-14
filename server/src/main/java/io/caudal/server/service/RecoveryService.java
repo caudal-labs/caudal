@@ -40,6 +40,8 @@ public class RecoveryService {
     @EventListener(ApplicationReadyEvent.class)
     public void recover() {
         replayTimer.record(() -> {
+            persistence.loadHalfLives().forEach(spaceManager::setHalfLife);
+
             List<String> spaceIds = jdbc.queryForList(
                     "SELECT DISTINCT space_id FROM snapshots UNION SELECT DISTINCT space_id FROM event_log",
                     String.class

@@ -173,4 +173,24 @@ class PersistenceIntegrationTest {
             .andExpect(jsonPath("$.items[1].id").value("topic:current"))
             .andExpect(jsonPath("$.items[2].id").value("topic:stale"));
     }
+
+    @Autowired
+    private io.caudal.server.service.SpaceManager spaceManager;
+
+    @Test
+    void spaceHalfLife_survivesRestart() throws Exception {
+        mockMvc.perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders
+                .put("/api/v1/spaces/half-life-test/settings")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"halfLifeSeconds\": 120}"))
+            .andExpect(status().isOk());
+
+        spaceManager.setHalfLife("half-life-test", null);  // as if the server restarted
+        recoveryService.recover();
+
+        mockMvc.perform(get("/api/v1/spaces/half-life-test/settings"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.source").value("space"))
+            .andExpect(jsonPath("$.halfLifeSeconds").value(120.0));
+    }
 }
