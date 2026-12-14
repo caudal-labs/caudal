@@ -1,11 +1,11 @@
 [project]
 name = "caudal-mcp"
-version = "0.2.0"
+version = "0.2.1"
 description = "MCP server for Caudal, the attention memory for AI agents: tells an agent what matters right now"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["mcp>=2.3,<3", "httpx>=0.27"]
+dependencies = ["mcp>=2.3,<3", "caudal>=0.2.0,<0.3"]
 keywords = ["mcp", "ai-agents", "agent-memory", "llm", "context-engineering", "caudal"]
 
 [project.urls]
@@ -13,6 +13,9 @@ Homepage = "https://github.com/caudal-labs/caudal"
 
 [project.scripts]
 caudal-mcp = "caudal_mcp.server:main"
+
+[tool.uv.sources]
+caudal = { path = "../python", editable = true }  # in this repo, test against the local copy
 
 [dependency-groups]
 dev = ["pytest>=8", "pytest-asyncio>=0.24"]

@@ -7,18 +7,25 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `caudal` 0.2.0 on PyPI, the Python package (`python/`), with no dependencies:
+  `caudal.connect()` runs Caudal in your process on a SQLite file, and
+  `caudal.connect(url, api_key)` uses a server, with the same calls (`events`,
+  `next`, `focus`, `modulate`, `pathways`, `delete`) and the same answers
 - Embedded mode for the MCP server and the Claude Code hooks: with no `CAUDAL_URL`
   they keep the memory in `~/.caudal/caudal.db` (`CAUDAL_DB`), so `uvx caudal-mcp`
   works with no server. The engine is a Python port of the core engine,
-  `mcp-server/src/caudal_mcp/embedded.py`, standard library only
+  `python/src/caudal/engine.py`, standard library only
 - `conformance/`: test cases both engines must pass, run by `ConformanceTest` in
-  Java and `test_embedded.py` in Python
+  Java and `test_engine.py` in Python
 - `AGENTS.md`: how to keep the two engines in step
 
 ### Changed
 - caudal-mcp 0.2.0: without `CAUDAL_URL` it no longer calls
   `http://localhost:8080` but uses the embedded memory. If you run a server on
   that address, set `CAUDAL_URL=http://localhost:8080`
+- caudal-mcp 0.2.1: built on the `caudal` package instead of its own copy of the
+  engine and its own HTTP client; it no longer needs httpx. The hooks use the
+  package too
 
 ## [0.2.0] - 2026-12-14
 

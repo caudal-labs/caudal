@@ -6,7 +6,7 @@
   paths         multi-step paths from an entity, to explain why something matters
 
 With no settings it needs no server: Caudal runs inside this process and saves to
-~/.caudal/caudal.db (embedded mode, see embedded.py).
+~/.caudal/caudal.db (embedded mode, from the caudal package on PyPI).
 
 Settings, from the environment:
   CAUDAL_URL        a Caudal server to use instead, such as http://localhost:8080
@@ -23,17 +23,14 @@ import asyncio
 import os
 from itertools import permutations
 from pathlib import Path
-from typing import Any, Literal
+from typing import Literal
 
-import logging
 from importlib.metadata import PackageNotFoundError, version
 
-import httpx
+import caudal
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 from mcp.types import ToolAnnotations
-
-from caudal_mcp.embedded import Store, default_db
 
 INSTRUCTIONS = """Caudal is an attention memory: it keeps a score for each entity that
 grows when the entity comes up and fades with time, so it can tell you what matters now.
@@ -75,78 +72,50 @@ def settings() -> dict[str, str | None]:
     }
 
 
-class Caudal:
-    """The few calls the tools need, with errors an agent can act on."""
+class Memory:
+    """Runs the calls of a caudal client (embedded Store or Server) off the event loop,
+    and turns its errors into messages that tell the agent what to do next."""
 
-    def __init__(self, url: str, api_key: str | None, transport: httpx.AsyncBaseTransport | None = None):
-        headers = {"Authorization": f"Bearer {api_key}"} if api_key else {}
-        self.url = url
-        self.http = httpx.AsyncClient(base_url=f"{url}/api/v1", headers=headers,
-                                      timeout=10.0, transport=transport)
+    def __init__(self, client: caudal.Store | caudal.Server):
+        self.client = client
 
-    async def _send(self, method: str, path: str, **kw: Any) -> dict:
+    def _where(self) -> str:
+        return getattr(self.client, "url", None) or str(getattr(self.client, "path", "Caudal"))
+
+    async def _run(self, name: str, *args):
         try:
-            r = await self.http.request(method, path, **kw)
-        except httpx.HTTPError as e:
+            return await asyncio.to_thread(getattr(self.client, name), *args)
+        except caudal.Unreachable as e:
             raise CaudalError(
-                f"Caudal is not reachable at {self.url} ({e.__class__.__name__}). Start it with "
+                f"Caudal is not reachable at {self._where()}. Start it with "
                 "`cd docker && docker compose --profile full up -d`, or unset CAUDAL_URL to use "
                 "the embedded memory, which needs no server.") from e
-        if r.status_code in (401, 403):
-            raise CaudalError(f"Caudal at {self.url} refused the API key. Set CAUDAL_API_KEY.")
-        if r.status_code >= 400:
-            raise CaudalError(f"Caudal returned {r.status_code} for {method} {path}: {r.text[:300]}")
-        return r.json()
-
-    async def events(self, space: str, events: list[dict], modulations: list[dict] | None = None) -> dict:
-        body: dict = {"space": space, "events": events}
-        if modulations:
-            body["modulations"] = modulations
-        return await self._send("POST", "/events", json=body)
-
-    async def modulate(self, space: str, modulations: list[dict]) -> dict:
-        return await self._send("POST", "/modulate", json={"space": space, "modulations": modulations})
-
-    async def next(self, space: str, src: str, k: int) -> list[dict]:
-        return (await self._send("GET", "/next", params={"space": space, "src": src, "k": k}))["items"]
-
-    async def pathways(self, space: str, start: str, k: int, mode: str) -> dict:
-        return await self._send("POST", "/pathways", json={"space": space, "start": start, "k": k, "mode": mode})
-
-
-class LocalCaudal:
-    """The same calls as Caudal, answered by the embedded engine in a local SQLite file."""
-
-    def __init__(self, store: Store | None = None):
-        self.store = store or Store()
-
-    async def _run(self, fn, *args):
-        try:
-            return await asyncio.to_thread(fn, *args)
-        except ValueError as e:
+        except caudal.Unauthorized as e:
+            raise CaudalError(f"Caudal at {self._where()} refused the API key. Set CAUDAL_API_KEY.") from e
+        except (caudal.CaudalError, ValueError) as e:
             raise CaudalError(str(e)) from e
         except Exception as e:  # a locked or unwritable database file
-            raise CaudalError(f"Caudal could not use {self.store.path}: {e}. Set CAUDAL_DB to "
+            raise CaudalError(f"Caudal could not use {self._where()}: {e}. Set CAUDAL_DB to "
                               "another file, or CAUDAL_URL to use a Caudal server.") from e
 
-    async def events(self, space: str, events: list[dict], modulations: list[dict] | None = None) -> dict:
-        return await self._run(self.store.events, space, events, modulations)
+    async def events(self, space: str, events: list[dict]) -> dict:
+        return await self._run("events", space, events)
 
     async def modulate(self, space: str, modulations: list[dict]) -> dict:
-        return await self._run(self.store.modulate, space, modulations)
+        return await self._run("modulate", space, modulations)
 
     async def next(self, space: str, src: str, k: int) -> list[dict]:
-        return await self._run(self.store.next, space, src, k)
+        return await self._run("next", space, src, k)
 
     async def pathways(self, space: str, start: str, k: int, mode: str) -> dict:
-        return await self._run(self.store.pathways, space, start, k, mode)
+        return await self._run("pathways", space, start, k, mode)
 
 
-def client_for(conf: dict) -> Caudal | LocalCaudal:
+def client_for(conf: dict) -> caudal.Store | caudal.Server:
     """A Caudal server when CAUDAL_URL is set; otherwise the embedded memory."""
     if conf.get("url"):
-        return Caudal(conf["url"], conf.get("api_key"))
-    return LocalCaudal(Store(conf.get("db") or default_db()))
+        return caudal.Server(conf["url"], conf.get("api_key"))
+    return caudal.Store(conf.get("db") or None)
 
 
 def clean(entities: list[str]) -> list[str]:
@@ -159,9 +128,10 @@ def clean(entities: list[str]) -> list[str]:
     return list(seen)
 
 
-def build(caudal: Caudal | None = None, conf: dict | None = None) -> MCPServer:
+def build(client: caudal.Store | caudal.Server | None = None, conf: dict | None = None) -> MCPServer:
+    """The MCP server. client: a caudal.Store or caudal.Server; default from the settings."""
     conf = conf or settings()
-    client = caudal or client_for(conf)
+    client = Memory(client or client_for(conf))
     actor = conf["actor"]
     server = MCPServer("caudal", instructions=INSTRUCTIONS, version=VERSION,
                        website_url="https://github.com/caudal-labs/caudal")
@@ -235,7 +205,6 @@ def build(caudal: Caudal | None = None, conf: dict | None = None) -> MCPServer:
 
 
 def main() -> None:
-    logging.getLogger("httpx").setLevel(logging.WARNING)  # no line per request on stderr
     build().run("stdio")
 
 

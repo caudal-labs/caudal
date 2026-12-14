@@ -2,13 +2,13 @@
 engine gives. The Java test then checks the Java engine gives the same answers, so a
 case where the two disagree fails in CI. Run it after adding or changing a case:
 
-    uv run --project mcp-server python conformance/fill_expected.py
+    uv run --project python python conformance/fill_expected.py
 """
 
 import json
 from pathlib import Path
 
-from caudal_mcp import embedded as eng
+from caudal import engine as eng
 
 HERE = Path(__file__).parent
 

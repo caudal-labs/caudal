@@ -6,13 +6,14 @@ conformance/engine-cases.json run against both. Change one, change the other, an
 add a case (see AGENTS.md).
 
 Standard library only, so the Claude Code hooks can import it without an install.
+Use it through caudal.connect() or caudal.Store; the functions here are its insides.
 Every call opens the database, reads the space, applies the change and writes it back
 in one transaction, so the MCP server and the hooks can use the same file at once.
 Spaces are small (decay drops old edges), so reading one is fast.
 
 Differences from the server, by design: time is always the arrival time (no event-time
-clock), only the calls the MCP server and hooks need (events, modulate, next, focus,
-pathways, delete), and no per-space settings: the half-life comes from CAUDAL_HALF_LIFE.
+clock), only the calls caudal.Server also has (events, modulate, next, focus, pathways,
+delete), and no per-space settings: the half-life comes from CAUDAL_HALF_LIFE.
 """
 
 from __future__ import annotations
@@ -26,6 +27,8 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
+
+from caudal.errors import InvalidInput
 
 BUCKET_SECONDS = 30
 DEFAULT_DECAY_PER_BUCKET = 0.0253  # halves a score in about 13.5 minutes, as on the server
@@ -153,7 +156,7 @@ def apply_modulations(space: Space, mods: Iterable[dict]) -> int:
     for m in mods:
         entity, att = m["entity"], float(m["attention"])
         if att < 0:
-            raise ValueError("attention must be 0 or more")
+            raise InvalidInput("attention must be 0 or more")
         if abs(att - 1.0) < 1e-9:
             space.mods.pop(entity, None)
         else:
@@ -342,7 +345,7 @@ class Store:
         finally:
             db.close()
 
-    # The calls the MCP server and the hooks make, with the HTTP API's answers.
+    # The public calls: the same names, arguments and answers as caudal.Server.
 
     def events(self, space_id: str, events: list[dict], modulations: list[dict] | None = None) -> dict:
         bucket = self.bucket()
@@ -351,9 +354,9 @@ class Store:
             src, dst = str(ev.get("src", "")).strip(), str(ev.get("dst", "")).strip()
             intensity = float(ev.get("intensity", 1.0))
             if not src or not dst:
-                raise ValueError("every event needs a src and a dst")
+                raise InvalidInput("every event needs a src and a dst")
             if not intensity > 0:
-                raise ValueError("intensity must be more than 0")
+                raise InvalidInput("intensity must be more than 0")
             checked.append({"src": src, "dst": dst, "intensity": intensity, "bucket": bucket})
 
         def change(space: Space) -> int:

@@ -75,34 +75,33 @@ Scores are relative: compare them with each other, not with a fixed threshold.
 
 ### In an agent (Python)
 
+`pip install caudal`: no dependencies. It talks to this server, or with no URL it runs the same engine in your process on a SQLite file, with no server at all ([python/README.md](python/README.md)).
+
 ```python
-import httpx
+import caudal
 
-caudal = httpx.Client(base_url="http://localhost:8080/api/v1",
-                      headers={"Authorization": "Bearer changeme"})
-
-# Chat moves fast: give each user's space a 2-minute half-life (the server default is 13.5).
-caudal.put("/spaces/user:123/settings", json={"halfLifeSeconds": 120})
+mem = caudal.connect("http://localhost:8080", "changeme")  # or caudal.connect(): no server
 
 def remember(user: str, entities: list[str], weight: float = 1.0) -> None:
     """Call after each turn with the entities the turn mentions."""
     events = [{"src": user, "dst": e, "intensity": weight} for e in entities]
     events += [{"src": a, "dst": b, "intensity": weight}       # links between things
                for a in entities for b in entities if a != b]  # mentioned together
-    caudal.post("/events", json={"space": user, "events": events})
+    mem.events(user, events)
 
 def focus(user: str, about: str | None = None, k: int = 5) -> list[str]:
     """What the user cares about now, overall or within a topic."""
-    r = caudal.get("/next", params={"space": user, "src": about or user, "k": k})
-    return [item["id"] for item in r.json()["items"]]
+    return [item["id"] for item in mem.next(user, about or user, k)]
 
 remember("user:123", ["topic:stroller", "stroller:koala-trek"], weight=2.0)  # "I like the Koala Trek"
 focus("user:123", about="topic:stroller")  # ['stroller:koala-trek', ...]
 ```
 
+Chat moves fast: a 2-minute half-life suited it best in the benchmark (the default is 13.5 minutes). On the server, set it per space with `PUT /api/v1/spaces/user:123/settings` and `{"halfLifeSeconds": 120}`; with no server, set `CAUDAL_HALF_LIFE=2m`.
+
 Then build the prompt from the turns about the items `focus` returns, plus the last message or two. The benchmark has a complete version, including how to get entities out of each turn with a small model: [benchmark/caudal_bench/extract.py](benchmark/caudal_bench/extract.py) and [benchmark/caudal_bench/answer.py](benchmark/caudal_bench/answer.py).
 
-More clients: [Python](examples/python), [TypeScript and JavaScript](examples/js), [Java](examples/java), [Scala](examples/scala), [curl](examples/curl).
+More clients: [Python package](python/README.md), [Python with plain HTTP](examples/python), [TypeScript and JavaScript](examples/js), [Java](examples/java), [Scala](examples/scala), [curl](examples/curl).
 
 ## How it works
 
@@ -263,7 +262,8 @@ mvn clean verify                      # unit, integration and Testcontainers tes
 
 - `core-engine/`: decay, scores and ranking, in plain Java with no framework.
 - `server/`: Spring Boot. REST API, auth, persistence, metrics.
-- `mcp-server/`: the MCP server, in Python ([README](mcp-server/README.md)).
+- `python/`: `caudal` on PyPI, the Python package: the engine in Python on SQLite, and a client for the server ([README](python/README.md)).
+- `mcp-server/`: the MCP server, in Python, built on that package ([README](mcp-server/README.md)).
 - `hooks/`: the Claude Code hooks, one Python script with no dependencies.
 - `benchmark/`: the benchmark above, in Python ([README](benchmark/README.md)).
 
@@ -271,6 +271,6 @@ The Docker image is built with Spring Boot Buildpacks (`mvn spring-boot:build-im
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: a Python client package, hooks for other coding agents (Cursor, Codex, Gemini CLI), and integrations for agent frameworks.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: hooks for other coding agents (Cursor, Codex, Gemini CLI), and integrations for agent frameworks.
 
 Documentation: [caudal-labs.com](https://www.caudal-labs.com/). License: [Apache 2.0](LICENSE).

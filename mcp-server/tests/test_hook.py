@@ -17,17 +17,25 @@ spec.loader.exec_module(hook)
 CWD = "/work/shop"
 
 
+class FakeClient:
+    """Records each call as (method, path, body, params), the way the HTTP API sees it."""
+
+    def __init__(self, sent: list):
+        self.sent = sent
+
+    def events(self, space, events):
+        self.sent.append(("POST", "/events", {"space": space, "events": events}, None))
+        return {"accepted": len(events)}
+
+    def next(self, space, src, k):
+        self.sent.append(("GET", "/next", None, {"space": space, "src": src, "k": k}))
+        return [{"id": "file:src/pay.py", "score": 4.5}, {"id": "topic:refunds", "score": 1.25}]
+
+
 @pytest.fixture
 def calls(monkeypatch):
     sent = []
-
-    def fake_call(c, method, path, body=None, params=None):
-        sent.append((method, path, body, params))
-        if path == "/next":
-            return {"items": [{"id": "file:src/pay.py", "score": 4.5}, {"id": "topic:refunds", "score": 1.25}]}
-        return {"accepted": 1}
-
-    monkeypatch.setattr(hook, "call", fake_call)
+    monkeypatch.setattr(hook, "client", lambda c: FakeClient(sent))
     monkeypatch.delenv("CAUDAL_SPACE", raising=False)
     return sent
 
@@ -87,7 +95,7 @@ def test_never_gets_in_the_way(monkeypatch, capsys):
     def down(*a, **kw):
         raise OSError("connection refused")
 
-    monkeypatch.setattr(hook, "call", down)
+    monkeypatch.setattr(hook, "client", down)
     monkeypatch.setattr("sys.stdin", io.StringIO(json.dumps({"hook_event_name": "SessionStart", "cwd": CWD})))
     hook.main()
     monkeypatch.setattr("sys.stdin", io.StringIO("not json"))
@@ -104,7 +112,7 @@ def test_can_be_turned_off(monkeypatch, calls, capsys):
 
 def test_embedded_mode_writes_the_local_file_the_mcp_server_reads(tmp_path, monkeypatch):
     """With no CAUDAL_URL the hook records to ~/.caudal/caudal.db (here CAUDAL_DB)."""
-    from caudal_mcp.embedded import Store
+    from caudal import Store
 
     monkeypatch.delenv("CAUDAL_URL", raising=False)
     monkeypatch.delenv("CAUDAL_SPACE", raising=False)
@@ -114,3 +122,11 @@ def test_embedded_mode_writes_the_local_file_the_mcp_server_reads(tmp_path, monk
     out = run({"hook_event_name": "SessionStart"})
     assert "file:src/pay.py (1.00)" in out["hookSpecificOutput"]["additionalContext"]
     assert Store(tmp_path / "c.db").next("project:shop", "user:me", 5)[0]["id"] == "file:src/pay.py"
+
+
+def test_a_url_means_the_server_with_a_short_timeout(monkeypatch):
+    monkeypatch.setenv("CAUDAL_URL", "http://caudal.test:8080/")
+    monkeypatch.setenv("CAUDAL_API_KEY", "k")
+    server = hook.client(hook.conf(CWD))
+    assert type(server).__name__ == "Server"
+    assert (server.url, server.api_key, server.timeout) == ("http://caudal.test:8080", "k", hook.TIMEOUT)
