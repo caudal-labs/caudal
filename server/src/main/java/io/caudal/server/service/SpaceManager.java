@@ -10,11 +10,14 @@ import io.caudal.core.PathwayResult;
 import io.caudal.core.SpaceConfig;
 import io.caudal.core.SpaceSnapshot;
 import io.caudal.core.SpaceState;
+import io.caudal.server.CaudalProperties;
+import io.caudal.server.CaudalProperties.DecayClock;
 import java.util.List;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReadWriteLock;
 import java.util.concurrent.locks.ReentrantReadWriteLock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -23,42 +26,58 @@ public class SpaceManager {
     private final MemoryEngine engine;
     private final BucketClock clock;
     private final SpaceConfig defaultConfig;
+    private final DecayClock decayClock;
     private final Map<String, SpaceState> spaces = new ConcurrentHashMap<>();
     private final Map<String, ReadWriteLock> locks = new ConcurrentHashMap<>();
 
-    public SpaceManager(MemoryEngine engine, BucketClock clock, SpaceConfig defaultConfig) {
+    @Autowired
+    public SpaceManager(MemoryEngine engine, BucketClock clock, SpaceConfig defaultConfig,
+                        CaudalProperties props) {
+        this(engine, clock, defaultConfig, props.decayClock());
+    }
+
+    public SpaceManager(MemoryEngine engine, BucketClock clock, SpaceConfig defaultConfig,
+                        DecayClock decayClock) {
         this.engine = engine;
+        this.decayClock = decayClock;
         this.clock = clock;
         this.defaultConfig = defaultConfig;
     }
 
     public long applyEvents(String spaceId, List<Event> events) {
-        long bucket = clock.nowBucket();
-        ReadWriteLock lock = lockFor(spaceId);
-        lock.writeLock().lock();
-        try {
-            SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, defaultConfig));
-            engine.applyEvents(space, events, bucket);
-        } finally {
-            lock.writeLock().unlock();
-        }
-        return bucket;
+        return applyEventsAndModulations(spaceId, events, null);
     }
 
     public long applyEventsAndModulations(String spaceId, List<Event> events, List<Modulation> modulations) {
         long bucket = clock.nowBucket();
+        applyEventsReceivedAt(spaceId, events, modulations, bucket);
+        return bucket;
+    }
+
+    /**
+     * Applies events the server received in {@code receivedBucket}. Live ingest passes the
+     * current bucket; recovery passes the bucket each logged event arrived in.
+     */
+    public void applyEventsReceivedAt(String spaceId, List<Event> events, List<Modulation> modulations,
+                                      long receivedBucket) {
         ReadWriteLock lock = lockFor(spaceId);
         lock.writeLock().lock();
         try {
             SpaceState space = spaces.computeIfAbsent(spaceId, id -> new SpaceState(id, defaultConfig));
-            engine.applyEvents(space, events, bucket);
+            engine.applyEvents(space, events, event -> decayBucket(event, receivedBucket));
             if (modulations != null && !modulations.isEmpty()) {
                 engine.applyModulations(space, modulations);
             }
         } finally {
             lock.writeLock().unlock();
         }
-        return bucket;
+    }
+
+    private long decayBucket(Event event, long receivedBucket) {
+        if (decayClock == DecayClock.EVENT && event.timestamp() != null) {
+            return Math.min(clock.toBucket(event.timestamp()), receivedBucket);
+        }
+        return receivedBucket;
     }
 
     public void applyModulations(String spaceId, List<Modulation> modulations) {

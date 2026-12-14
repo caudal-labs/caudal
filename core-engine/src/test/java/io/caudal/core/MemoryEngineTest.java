@@ -3,7 +3,9 @@ package io.caudal.core;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.within;
 
+import java.util.IdentityHashMap;
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Nested;
 import org.junit.jupiter.api.Test;
@@ -265,6 +267,56 @@ class MemoryEngineTest {
             engine.applyEvents(space, List.of(new Event("a", "b", 1.0)), 10);
             EdgeState edge = space.getEdge(new EdgeKey("a", "b"));
             assertThat(edge.lastUpdatedBucket()).isEqualTo(10);
+        }
+
+        @Test
+        void perEventBuckets_decayBetweenEventsInOneBatch() {
+            SpaceState space = new SpaceState("test", SpaceConfig.DEFAULT);
+            Event first = new Event("a", "b", 1.0);
+            Event second = new Event("a", "b", 1.0);
+            Map<Event, Long> buckets = new IdentityHashMap<>();
+            buckets.put(first, 0L);
+            buckets.put(second, 10L);
+
+            engine.applyEvents(space, List.of(first, second), buckets::get);
+
+            EdgeState edge = space.getEdge(new EdgeKey("a", "b"));
+            double expected = Math.pow(1.0 - SpaceConfig.DEFAULT.decayPerBucket(), 10) + 1.0;
+            assertThat(edge.score()).isCloseTo(expected, within(1e-12));
+            assertThat(edge.lastUpdatedBucket()).isEqualTo(10);
+        }
+
+        @Test
+        void outOfOrderEvent_givesSameScoreAsInOrder() {
+            SpaceState inOrder = new SpaceState("in", SpaceConfig.DEFAULT);
+            engine.applyEvents(inOrder, List.of(new Event("a", "b", 2.0)), 3);
+            engine.applyEvents(inOrder, List.of(new Event("a", "b", 1.0)), 8);
+
+            SpaceState outOfOrder = new SpaceState("out", SpaceConfig.DEFAULT);
+            engine.applyEvents(outOfOrder, List.of(new Event("a", "b", 1.0)), 8);
+            engine.applyEvents(outOfOrder, List.of(new Event("a", "b", 2.0)), 3);
+
+            EdgeState expected = inOrder.getEdge(new EdgeKey("a", "b"));
+            EdgeState actual = outOfOrder.getEdge(new EdgeKey("a", "b"));
+            assertThat(actual.score()).isCloseTo(expected.score(), within(1e-12));
+            assertThat(actual.lastUpdatedBucket()).isEqualTo(8);
+        }
+
+        @Test
+        void olderEdgeRanksBelowNewerOne_evenWhenAppliedTogether() {
+            SpaceState space = new SpaceState("test", SpaceConfig.DEFAULT);
+            Event old = new Event("u", "topic:old", 1.0);
+            Event recent = new Event("u", "topic:new", 1.0);
+            Map<Event, Long> buckets = new IdentityHashMap<>();
+            buckets.put(old, 0L);
+            buckets.put(recent, 40L);
+
+            engine.applyEvents(space, List.of(old, recent), buckets::get);
+
+            List<FocusItem> focus = engine.focus(space, 3, 40);
+            assertThat(focus.get(0).id()).isEqualTo("u");
+            assertThat(focus.get(1).id()).isEqualTo("topic:new");
+            assertThat(focus.get(2).id()).isEqualTo("topic:old");
         }
     }
 

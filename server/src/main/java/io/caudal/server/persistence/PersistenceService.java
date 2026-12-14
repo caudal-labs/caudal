@@ -96,17 +96,20 @@ public class PersistenceService {
         return results.isEmpty() ? -1 : results.getFirst();
     }
 
-    public List<EventRequest.EventItem> replayWalAfter(String spaceId, Instant after) {
+    public List<WalEntry> replayWalAfter(String spaceId, Instant after) {
         return jdbc.query(
-            "SELECT src, dst, intensity, type, event_timestamp, attrs FROM event_log " +
-                "WHERE space_id = ? AND arrived_at > ? ORDER BY arrived_at",
-            (rs, rowNum) -> new EventRequest.EventItem(
-                rs.getString("src"),
-                rs.getString("dst"),
-                rs.getDouble("intensity"),
-                rs.getString("type"),
-                rs.getString("event_timestamp"),
-                null
+            "SELECT src, dst, intensity, type, event_timestamp, attrs, arrived_at FROM event_log " +
+                "WHERE space_id = ? AND arrived_at > ? ORDER BY arrived_at, id",
+            (rs, rowNum) -> new WalEntry(
+                new EventRequest.EventItem(
+                    rs.getString("src"),
+                    rs.getString("dst"),
+                    rs.getDouble("intensity"),
+                    rs.getString("type"),
+                    rs.getString("event_timestamp"),
+                    null
+                ),
+                rs.getTimestamp("arrived_at").toInstant()
             ),
             spaceId, Timestamp.from(after)
         );

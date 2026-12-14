@@ -1,12 +1,15 @@
 package io.caudal.server.service;
 
+import io.caudal.core.BucketClock;
 import io.caudal.core.Event;
 import io.caudal.core.SpaceSnapshot;
 import io.caudal.server.dto.EventRequest;
 import io.caudal.server.persistence.PersistenceService;
+import io.caudal.server.persistence.WalEntry;
 import io.micrometer.core.instrument.MeterRegistry;
 import io.micrometer.core.instrument.Timer;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import org.slf4j.Logger;
@@ -54,7 +57,8 @@ public class RecoveryService {
         });
     }
 
-    private void recoverSpace(String spaceId) {
+    /** Rebuilds one space from its latest snapshot plus the events logged after it. */
+    public void recoverSpace(String spaceId) {
         SpaceSnapshot snap = persistence.loadLatestSnapshot(spaceId);
         Instant replayAfter;
 
@@ -66,18 +70,34 @@ public class RecoveryService {
             replayAfter = Instant.EPOCH;
         }
 
-        List<EventRequest.EventItem> walEvents = persistence.replayWalAfter(spaceId, replayAfter);
-        if (!walEvents.isEmpty()) {
-            List<Event> coreEvents = walEvents.stream()
-                    .map(e -> new Event(
-                            e.src(), e.dst(), e.intensity(), e.type(),
-                            e.timestamp() != null ? Instant.parse(e.timestamp()) : null,
-                            e.attrs() != null ? e.attrs() : Map.of()
-                    ))
-                    .toList();
-
-            spaceManager.applyEvents(spaceId, coreEvents);
-            log.info("Replayed {} WAL events for space={}", walEvents.size(), spaceId);
+        List<WalEntry> walEntries = persistence.replayWalAfter(spaceId, replayAfter);
+        if (walEntries.isEmpty()) {
+            return;
         }
+
+        // Replay each event in the bucket it arrived in, not at restart time, so events
+        // logged before a restart keep the decay they had already accumulated.
+        BucketClock clock = spaceManager.clock();
+        List<Event> batch = new ArrayList<>();
+        long batchBucket = clock.toBucket(walEntries.getFirst().arrivedAt());
+        for (WalEntry entry : walEntries) {
+            long bucket = clock.toBucket(entry.arrivedAt());
+            if (bucket != batchBucket) {
+                spaceManager.applyEventsReceivedAt(spaceId, batch, null, batchBucket);
+                batch = new ArrayList<>();
+                batchBucket = bucket;
+            }
+            batch.add(toCoreEvent(entry.event()));
+        }
+        spaceManager.applyEventsReceivedAt(spaceId, batch, null, batchBucket);
+        log.info("Replayed {} WAL events for space={}", walEntries.size(), spaceId);
+    }
+
+    private static Event toCoreEvent(EventRequest.EventItem e) {
+        return new Event(
+                e.src(), e.dst(), e.intensity(), e.type(),
+                e.timestamp() != null ? Instant.parse(e.timestamp()) : null,
+                e.attrs() != null ? e.attrs() : Map.of()
+        );
     }
 }

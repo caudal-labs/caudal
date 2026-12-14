@@ -597,8 +597,11 @@ components:
           description: |
             Optional ISO-8601 instant indicating when the interaction
             originally occurred (e.g. `2026-02-28T10:05:12Z`). Stored
-            for auditing. Caudal uses server-side arrival time for decay
-            calculations, so this field does not affect scoring.
+            for auditing. By default (`caudal.decay-clock: arrival`) decay
+            uses the time the server received the event, so this field
+            does not affect scoring. With `caudal.decay-clock: event`,
+            decay starts from this timestamp instead (never later than
+            arrival), which lets you replay or backfill past sessions.
           example: "2026-02-28T10:05:12Z"
         attrs:
           type: object
