@@ -11,7 +11,7 @@
   "plugins": [
     {
       "name": "caudal-attention",
-      "description": "Gives Claude Code Caudal's attention memory: an MCP server with remember, what_matters, forget and paths tools, and a skill that says when to use them, so focus comes from what happens in the session.",
+      "description": "Gives Claude Code Caudal's attention memory: hooks that record the files it edits and reads and the commands that fail and show it what matters now, an MCP server with remember, what_matters, forget and paths tools, and a skill that says when to use them.",
       "source": "./",
       "strict": false,
       "skills": [

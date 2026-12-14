@@ -187,13 +187,19 @@ claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
 
 Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md).
 
-**Claude Code plugin.** Installs the MCP server and the `caudal-attention` skill, which tells Claude when to record and check what matters.
+**Claude Code plugin.** One install gives Claude Code three things:
+
+- **Hooks** that fill Caudal as you work, with no tool calls: the files Claude edits (strength 1) or reads (0.5), the files your prompts name, and shell commands that fail (strength 3). They also add a one-line "what matters now in this project" to the start of each session and each prompt, so a new session knows which file and which failing test you were on.
+- **The MCP server**, for what the hooks can't see, such as topics, choices and things to forget.
+- **The `caudal-attention` skill**, which tells Claude when to use them.
 
 ```bash
 /plugin marketplace add caudal-labs/caudal
 /plugin install caudal-attention@caudal-skills
 export CAUDAL_URL=http://localhost:8080 CAUDAL_API_KEY=changeme
 ```
+
+The hooks never block Claude: if Caudal is down they do nothing. Turn them off with `CAUDAL_HOOKS=off`. Each project gets its own memory, named after its folder.
 
 **Any agent framework.** Caudal is plain HTTP and JSON, so it works with LangGraph, the OpenAI Agents SDK, Spring AI, the Claude Agent SDK, or your own loop: call `/events` after each turn and `/focus` or `/next` before building the prompt.
 
@@ -221,12 +227,13 @@ mvn clean verify                      # unit, integration and Testcontainers tes
 - `core-engine/`: decay, scores and ranking, in plain Java with no framework.
 - `server/`: Spring Boot. REST API, auth, persistence, metrics.
 - `mcp-server/`: the MCP server, in Python ([README](mcp-server/README.md)).
+- `hooks/`: the Claude Code hooks, one Python script with no dependencies.
 - `benchmark/`: the benchmark above, in Python ([README](benchmark/README.md)).
 
 The Docker image is built with Spring Boot Buildpacks (`mvn spring-boot:build-image -pl server -DskipTests`) and published as `ghcr.io/caudal-labs/caudal-server`.
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: a Python client package, hooks that send events from Claude Code automatically, and integrations for agent frameworks.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: a Python client package, hooks for other coding agents (Cursor, Codex, Gemini CLI), and integrations for agent frameworks.
 
 Documentation: [caudal-labs.com](https://www.caudal-labs.com/). License: [Apache 2.0](LICENSE).

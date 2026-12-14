@@ -1,0 +1,76 @@
+name: Publish MCP server
+
+# Push a tag such as mcp-v0.1.0 to publish caudal-mcp to PyPI and to the MCP Registry.
+# The tag's version must match mcp-server/pyproject.toml and mcp-server/server.json.
+on:
+  push:
+    tags: ["mcp-v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      contents: read
+      id-token: write  # PyPI trusted publishing and MCP Registry login, no stored tokens
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.31
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Check the tag matches the package version
+        run: |
+          tag="${GITHUB_REF_NAME#mcp-v}"
+          pkg="$(grep -m1 '^version' pyproject.toml | cut -d'"' -f2)"
+          reg="$(jq -r .version server.json)"
+          reg_pkg="$(jq -r '.packages[0].version' server.json)"
+          echo "tag=$tag pyproject=$pkg server.json=$reg/$reg_pkg"
+          test "$tag" = "$pkg" && test "$tag" = "$reg" && test "$tag" = "$reg_pkg"
+
+      - name: Test
+        run: uv run pytest -q
+
+      - name: Build
+        run: uv build --out-dir dist
+
+      - name: Publish to PyPI
+        uses: pypa/gh-action-pypi-publish@7245906fb61fa33a13554f9d5fb856fe61758086 # v1.14.3
+        with:
+          packages-dir: mcp-server/dist/
+
+      - uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive="mcp-publisher_linux_amd64.tar.gz"
+          base_url="https://github.com/modelcontextprotocol/registry/releases/download/${MCP_PUBLISHER_VERSION}"
+          curl --fail --location --silent --show-error --output "$archive" "$base_url/$archive"
+          curl --fail --location --silent --show-error --output "$archive.sigstore.json" "$base_url/$archive.sigstore.json"
+          cosign verify-blob --bundle "$archive.sigstore.json" \
+            --certificate-identity "https://github.com/modelcontextprotocol/registry/.github/workflows/release.yml@refs/tags/${MCP_PUBLISHER_VERSION}" \
+            --certificate-oidc-issuer "https://token.actions.githubusercontent.com" "$archive"
+          tar xzf "$archive" mcp-publisher
+          rm -f "$archive" "$archive.sigstore.json"
+
+      - name: Wait until PyPI serves the new version
+        run: |
+          for i in $(seq 1 30); do
+            curl -sf "https://pypi.org/pypi/caudal-mcp/${GITHUB_REF_NAME#mcp-v}/json" > /dev/null && exit 0
+            sleep 10
+          done
+          echo "PyPI does not show caudal-mcp ${GITHUB_REF_NAME#mcp-v} yet" && exit 1
+
+      - name: Publish to the MCP Registry
+        run: |
+          ./mcp-publisher login github-oidc
+          ./mcp-publisher publish
