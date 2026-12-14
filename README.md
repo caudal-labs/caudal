@@ -181,8 +181,7 @@ curl -X POST http://localhost:8080/api/v1/events \
 **MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Four tools, `remember`, `what_matters`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write.
 
 ```bash
-claude mcp add caudal -e CAUDAL_API_KEY=changeme -- \
-  uvx --from "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server" caudal-mcp
+claude mcp add caudal -e CAUDAL_API_KEY=changeme -- uvx caudal-mcp
 ```
 
 Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md).

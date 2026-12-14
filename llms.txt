@@ -21,7 +21,7 @@ Key facts:
 
 ## Integrations
 
-- [MCP server](https://github.com/caudal-labs/caudal/blob/main/mcp-server/README.md): tools `remember`, `what_matters`, `forget`, `paths` for Claude Code, Claude Desktop, Cursor and any MCP client. Run with `uvx --from "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server" caudal-mcp`
+- [MCP server](https://github.com/caudal-labs/caudal/blob/main/mcp-server/README.md): tools `remember`, `what_matters`, `forget`, `paths` for Claude Code, Claude Desktop, Cursor and any MCP client. Run with `uvx caudal-mcp`
 - [Claude Code plugin](https://github.com/caudal-labs/caudal/blob/main/skills/caudal-attention/SKILL.md): hooks that record edited and read files and failed commands and add "what matters now" to each prompt, the MCP server, and a skill; `/plugin marketplace add caudal-labs/caudal`, then `/plugin install caudal-attention@caudal-skills`
 - [Client examples](https://github.com/caudal-labs/caudal/tree/main/examples): Python, TypeScript, Java, Scala, curl
 - [Entity extraction prompt](https://github.com/caudal-labs/caudal/blob/main/benchmark/caudal_bench/extract.py): turns chat turns into Caudal events with a small model
