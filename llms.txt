@@ -15,6 +15,7 @@ Key facts:
 
 ## Docs
 
+- [Configuration](https://github.com/caudal-labs/caudal/blob/main/docs/configuration.md): every server setting with its environment variable and default, recipes for chat, coding agents, replay and production
 - [README](https://github.com/caudal-labs/caudal/blob/main/README.md): overview, quickstart, Python example, configuration
 - [API quick reference](https://github.com/caudal-labs/caudal/blob/main/skills/caudal-attention/references/api-quick-ref.md): every endpoint with request and response
 - [Benchmark results](https://github.com/caudal-labs/caudal/blob/main/benchmark/RESULTS.md): method, tables, how to reproduce

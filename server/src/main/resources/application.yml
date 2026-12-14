@@ -1,3 +1,4 @@
+# Every setting, its environment variable and when to change it: docs/configuration.md
 spring:
   application:
     name: caudal

@@ -23,8 +23,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/caudal
       SPRING_DATASOURCE_USERNAME: caudal
       SPRING_DATASOURCE_PASSWORD: caudal
-      CAUDAL_API_KEY: changeme
+      # The four settings most installs change; every other one is in docs/configuration.md.
+      CAUDAL_API_KEY: ${CAUDAL_API_KEY:-changeme}
       CAUDAL_AUTH_DISABLED: "false"
+      CAUDAL_HALF_LIFE: ${CAUDAL_HALF_LIFE:-}            # e.g. 2m for chat; empty = 13.5 minutes
       CAUDAL_DECAY_CLOCK: ${CAUDAL_DECAY_CLOCK:-arrival}
     depends_on:
       postgres:

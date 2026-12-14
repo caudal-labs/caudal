@@ -47,7 +47,7 @@ docker compose --profile full up -d          # Postgres + Caudal on http://local
 curl http://localhost:8080/actuator/health   # {"status":"UP"}
 ```
 
-The default API key is `changeme`. Set `CAUDAL_API_KEY` in `docker/docker-compose.yml` before you expose the server.
+The default API key is `changeme`. Before you expose the server, start it with your own: `CAUDAL_API_KEY=<a long random key> docker compose --profile full up -d`. Every setting: [docs/configuration.md](docs/configuration.md).
 
 **1. Send events while the agent works.** `src` and `dst` are any strings you choose: users, topics, products, files, tools.
 
@@ -202,12 +202,13 @@ curl -X POST http://localhost:8080/api/v1/events \
 
 ### Configuration
 
+Most installs set four things; [docs/configuration.md](docs/configuration.md) explains every setting, with recipes for chat, coding agents, replaying history and production.
+
 | Variable | Default | What it does |
 |---|---|---|
-| `CAUDAL_API_KEY` | `changeme` | The key clients send as `Bearer` |
-| `CAUDAL_AUTH_DISABLED` | `false` | `true` accepts requests without a key (local development only) |
-| `CAUDAL_HALF_LIFE` | none | The server's default half-life, such as `2m` or `810s`. Wins over `CAUDAL_DECAY_PER_BUCKET`. A space's own setting wins over both |
-| `CAUDAL_DECAY_PER_BUCKET` | `0.0253` | The same default as a share lost per 30 seconds: `0.0253` halves a score in 13.5 minutes. Formula: `1 - 0.5^(30 / half-life in seconds)` |
+| `SPRING_DATASOURCE_URL`, `_USERNAME`, `_PASSWORD` | local `caudal` database | The PostgreSQL database. Caudal creates its tables on start |
+| `CAUDAL_API_KEY` | `changeme` | The key clients send as `Bearer`. Change it before anyone else can reach the server |
+| `CAUDAL_HALF_LIFE` | 13.5 minutes | How fast scores fade, such as `2m` for chat. Each space can have its own: see [How fast to forget](#how-fast-to-forget) |
 | `CAUDAL_DECAY_CLOCK` | `arrival` | `event` decays from each event's `timestamp`, for replaying history or sending events late |
 
 ## Integrations
