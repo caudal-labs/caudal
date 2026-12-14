@@ -6,6 +6,44 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+## [0.2.0] - 2026-12-14
+
+### Added
+- Per-space half-life: `GET` and `PUT /api/v1/spaces/{id}/settings` with
+  `{"halfLifeSeconds": 120}`, saved in the database and kept across restarts, so
+  one server can hold chat spaces that forget in minutes next to project spaces
+  that keep things for days (#36)
+- `caudal.half-life` (`CAUDAL_HALF_LIFE`, such as `2m`): the server's default
+  decay as a time instead of a rate per bucket (#36)
+- Opt-in event-time decay: with `caudal.decay-clock=event`
+  (`CAUDAL_DECAY_CLOCK`), events decay from their own `timestamp`, for replaying
+  or backfilling history (#30)
+- `GET /api/v1/spaces`: every active space with entity, edge and event counts (#28)
+- `DELETE /api/v1/spaces/{id}`: delete a space, its event log, snapshots and
+  settings (#26)
+- MCP server, `caudal-mcp` on PyPI and in the MCP Registry as
+  `io.github.caudal-labs/caudal-mcp`: tools `remember`, `what_matters`, `forget`
+  and `paths` for Claude Code, Claude Desktop, Cursor and any MCP client (#33, #35)
+- Claude Code plugin hooks: record the files Claude edits and reads and the
+  commands that fail, and add "what matters now" to each session and prompt (#34)
+- Benchmark in `benchmark/`: with 6 lines of context chosen by Caudal, Claude
+  Sonnet 5.5 finds the item the user means in 87% of 300 test conversations,
+  against 50% with the last 6 messages (#31)
+- Client examples in Python, TypeScript, Java, Scala and curl (#29)
+- Configuration guide, `docs/configuration.md`, and `llms.txt` (#32, #37)
+
+### Fixed
+- Recovery replayed logged events at restart time, so every event logged since
+  the last snapshot came back at full strength after a restart. Events are now
+  replayed in the time bucket they arrived in (#30)
+
+### Changed
+- `docker/docker-compose.yml` takes `CAUDAL_API_KEY` and `CAUDAL_HALF_LIFE` from
+  the environment (#37)
+- New database table `space_settings` (Flyway migration V3), created on start
+
+## [0.1.0] - 2026-03-12
+
 ### Added
 - Attention modulation: top-down control to suppress or amplify entity relevance
   - Embedded in POST /events via optional `modulations` field (zero extra latency)
@@ -22,3 +60,7 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - Micrometer metrics and Actuator health endpoints
 - Docker support with docker-compose
 - GitHub Actions CI pipeline
+
+[Unreleased]: https://github.com/caudal-labs/caudal/compare/v0.2.0...HEAD
+[0.2.0]: https://github.com/caudal-labs/caudal/compare/v0.1.0...v0.2.0
+[0.1.0]: https://github.com/caudal-labs/caudal/releases/tag/v0.1.0
