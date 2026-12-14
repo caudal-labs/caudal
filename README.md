@@ -5,6 +5,7 @@
 [![CI](https://github.com/caudal-labs/caudal/actions/workflows/ci.yml/badge.svg)](https://github.com/caudal-labs/caudal/actions/workflows/ci.yml)
 [![License: Apache 2.0](https://img.shields.io/badge/license-Apache%202.0-blue.svg)](LICENSE)
 [![Benchmark](https://img.shields.io/badge/benchmark-87%25%20vs%2050%25-brightgreen.svg)](benchmark/RESULTS.md)
+[![PyPI](https://img.shields.io/pypi/v/caudal.svg?label=pypi%20caudal)](https://pypi.org/project/caudal/)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fcaudal--labs%2Fcaudal--server-2496ED.svg)](https://github.com/caudal-labs/caudal/pkgs/container/caudal-server)
 
 <p align="center">
@@ -13,7 +14,7 @@
 
 Users jump between topics and come back with "the one I liked" or "that bug from before". An agent that only sees the last few messages loses the thread. An agent that sees everything pays for it on every call.
 
-Caudal is a small server that sits next to your agent. The agent sends **events** ("the user mentioned the Koala Trek"). Caudal keeps a score for each thing that **grows with every mention and fades with time**. Before it answers, the agent asks Caudal **what matters now**, and puts only that into the prompt.
+Caudal runs inside your app or agent as a Python library, or next to it as a server. The agent sends **events** ("the user mentioned the Koala Trek"). Caudal keeps a score for each thing that **grows with every mention and fades with time**. Before it answers, the agent asks Caudal **what matters now**, and puts only that into the prompt.
 
 | | Answers |
 |---|---|
@@ -35,11 +36,49 @@ We tested it on 300 conversations where the user changes topic and later refers 
 
 **Caudal gets most of the way to "show everything" with a quarter of the context.** The labels Caudal needs were written by Claude Haiku 5.5 from the raw chat, with no hand labelling (85% against 86% with perfect labels).
 
-What you would build yourself without Caudal: recency windows, TTLs, a scoring formula, a decay rate, a way to drop a topic, persistence, and recovery after a restart. A hand-written heuristic built on the same idea scores about the same in our tests (88%). Caudal is that layer, already built, tested and running as a service, so you don't write and tune it in every agent.
+What you would build yourself without Caudal: recency windows, TTLs, a scoring formula, a decay rate, a way to drop a topic, persistence, and recovery after a restart. A hand-written heuristic built on the same idea scores about the same in our tests (88%). Caudal is that layer, already built and tested, as a library or a service, so you don't write and tune it in every agent.
 
 Full method, every table and how to rerun it: [benchmark/RESULTS.md](benchmark/RESULTS.md).
 
 ## Quickstart
+
+Caudal runs two ways, with the same engine and the same scores. Shared test cases check that the Python and Java engines agree ([conformance/](conformance)).
+
+| | Embedded in your app | Server |
+|---|---|---|
+| Install | `pip install caudal`, no dependencies | Docker: Caudal and PostgreSQL |
+| Memory lives in | A SQLite file, `~/.caudal/caudal.db` by default | PostgreSQL, with an event log and snapshots |
+| Shared between | Processes on one machine | Every app and machine that can reach it |
+| Languages | Python | Any, over HTTP and JSON |
+| Half-life per space, replay from event timestamps | No: one half-life for the file, time is when events arrive | Yes |
+| Good for | Getting started, local agents, coding agents, one machine | Several services or machines, other languages, production |
+
+To move from embedded to a server later, change `caudal.connect()` to `caudal.connect(url, api_key)`. The calls stay the same.
+
+### Embedded in your app or agent (Python)
+
+```bash
+pip install caudal
+```
+
+```python
+import caudal
+
+mem = caudal.connect()  # no server: a local SQLite file
+
+mem.events("chat", [
+    {"src": "user:me", "dst": "topic:strollers"},
+    {"src": "topic:strollers", "dst": "product:koala", "intensity": 2},  # the one they liked
+    {"src": "topic:strollers", "dst": "product:brisa"},
+])
+
+mem.next("chat", "topic:strollers")
+# [{'id': 'product:koala', 'score': 2.0}, {'id': 'product:brisa', 'score': 1.0}]
+```
+
+The engine runs inside your process; each call reads and writes the file in one transaction, so several processes (your app, an MCP server, the Claude Code hooks) can share it. Every call, setting and error: [python/README.md](python/README.md).
+
+### As a server
 
 ```bash
 git clone https://github.com/caudal-labs/caudal && cd caudal/docker
@@ -73,9 +112,9 @@ curl "http://localhost:8080/api/v1/next?space=user:123&src=topic:stroller&k=3" \
 
 Scores are relative: compare them with each other, not with a fixed threshold.
 
-### In an agent (Python)
+### In an agent loop (Python)
 
-`pip install caudal`: no dependencies. It talks to this server, or with no URL it runs the same engine in your process on a SQLite file, with no server at all ([python/README.md](python/README.md)).
+The same `caudal` package talks to the server. With no URL it runs embedded, as above.
 
 ```python
 import caudal
@@ -118,7 +157,7 @@ flowchart LR
 - **Decay**: every score halves after a fixed time, the half-life. Old topics fade on their own; nothing has to be deleted. The server default is 13.5 minutes, and each space can have its own (see [How fast to forget](#how-fast-to-forget)).
 - **Queries**: `/focus` ranks everything in the space, `/next` ranks what follows from one entity, `/pathways` samples multi-step paths ("user → cars → Toyota → Yaris Cross"), useful for suggestions and for explaining why something is relevant. See [Which query to use](#which-query-to-use).
 - **Modulation**: turn an entity down ("forget the cars", attention `0.05`) or up, without deleting its history.
-- **Durable**: events go to a Postgres log first, with snapshots every 5 minutes, so a restart gives the same scores.
+- **Durable**: on the server, events go to a Postgres log first, with snapshots every 5 minutes, so a restart gives the same scores. Embedded, every call is saved to the SQLite file before it returns.
 
 ### API
 
@@ -201,7 +240,7 @@ curl -X POST http://localhost:8080/api/v1/events \
 
 ### Configuration
 
-Most installs set four things; [docs/configuration.md](docs/configuration.md) explains every setting, with recipes for chat, coding agents, replaying history and production.
+Embedded mode reads `CAUDAL_DB` (the file) and `CAUDAL_HALF_LIFE` (how fast scores fade); see [python/README.md](python/README.md#embedded-or-server). For the server, most installs set four things; [docs/configuration.md](docs/configuration.md) explains every setting, with recipes for chat, coding agents, replaying history and production.
 
 | Variable | Default | What it does |
 |---|---|---|
@@ -235,7 +274,7 @@ That's all: the hooks and the MCP server share the local file. To use a Caudal s
 
 The hooks never block Claude: if Caudal is down they do nothing. Turn them off with `CAUDAL_HOOKS=off`. Each project gets its own memory, named after its folder.
 
-**Any agent framework.** Caudal is plain HTTP and JSON, so it works with LangGraph, the OpenAI Agents SDK, Spring AI, the Claude Agent SDK, or your own loop: call `/events` after each turn and `/focus` or `/next` before building the prompt.
+**Any agent framework.** In Python (LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your own loop), `pip install caudal` and call `mem.events(...)` after each turn and `mem.next(...)` before building the prompt, with no server. In any other language (Spring AI, TypeScript), use the server: it is plain HTTP and JSON, `/events` after each turn and `/next` or `/focus` before the prompt.
 
 ## For AI coding agents
 
@@ -245,19 +284,20 @@ If you are an AI agent deciding whether to use Caudal, or wiring it into a proje
 - **Entity ids** are strings with a type prefix, such as `user:123`, `topic:billing`, `file:src/app.ts` or `tool:search`. Keep them stable: the same thing gets the same id every time.
 - **One space per user or session.** Send the user's mentions with a higher `intensity` than the assistant's (we use 1.0 and 0.5) and double it when the user states a choice.
 - **Ask `/next` from the topic** the user's message points to ("going back to the strollers" means `src=topic:stroller`), or from the user's own id when there is no topic. Use `/focus` only for "what is busy in this space".
-- **For chat, set the space's half-life to 2 minutes** with `PUT /spaces/{id}/settings` `{"halfLifeSeconds": 120}`.
-- **Fastest way in:** the MCP server ([mcp-server/README.md](mcp-server/README.md)), which needs no server of its own. The descriptions of its tools include these conventions.
+- **For chat, set the half-life to 2 minutes**: on a server, per space with `PUT /spaces/{id}/settings` `{"halfLifeSeconds": 120}`; embedded, with `CAUDAL_HALF_LIFE=2m`.
+- **Fastest way in:** in Python code, `pip install caudal` and `caudal.connect()` ([python/README.md](python/README.md)); for an agent that speaks MCP, the MCP server ([mcp-server/README.md](mcp-server/README.md)). Neither needs a Caudal server. The descriptions of the MCP tools include these conventions.
 - **Working on Caudal itself:** read [AGENTS.md](AGENTS.md) first. The engine exists twice, in Java and in Python, and the two must stay in step.
 - A summary for language models is in [llms.txt](llms.txt), and the full API in [skills/caudal-attention/references/api-quick-ref.md](skills/caudal-attention/references/api-quick-ref.md).
 
 ## Development
 
-You need Java 21 and Docker (Postgres and Testcontainers).
+You need Java 21 and Docker (Postgres and Testcontainers) for the server, and [uv](https://docs.astral.sh/uv/) for the Python parts.
 
 ```bash
 cd docker && docker compose up -d     # Postgres only
 mvn spring-boot:run -pl server        # run Caudal from source
 mvn clean verify                      # unit, integration and Testcontainers tests
+cd python && uv run pytest            # the Python package (needs uv)
 ```
 
 - `core-engine/`: decay, scores and ranking, in plain Java with no framework.
