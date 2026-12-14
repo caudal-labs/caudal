@@ -19,6 +19,9 @@ management:
 
 caudal:
   bucket-size-seconds: 30
+  # arrival: decay from when the server received an event (default).
+  # event: decay from the event's own timestamp, for replay and backfill.
+  decay-clock: ${CAUDAL_DECAY_CLOCK:arrival}
   max-nodes: 10000
   max-edges: 100000
   min-score-to-keep: 0.000001

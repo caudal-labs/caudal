@@ -8,12 +8,17 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import io.caudal.server.CaudalApplication;
+import io.caudal.server.service.RecoveryService;
+import java.sql.Timestamp;
+import java.time.Duration;
+import java.time.Instant;
 import org.junit.jupiter.api.Tag;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -52,6 +57,12 @@ class PersistenceIntegrationTest {
     @Autowired
     private PersistenceService persistenceService;
 
+    @Autowired
+    private RecoveryService recoveryService;
+
+    @Autowired
+    private JdbcTemplate jdbc;
+
     @Test
     void flywayMigrationsApply() {
         // If we got here, Flyway applied successfully
@@ -73,7 +84,7 @@ class PersistenceIntegrationTest {
 
         var events = persistenceService.replayWalAfter("wal-test", java.time.Instant.EPOCH);
         org.assertj.core.api.Assertions.assertThat(events).hasSize(1);
-        org.assertj.core.api.Assertions.assertThat(events.getFirst().src()).isEqualTo("x");
+        org.assertj.core.api.Assertions.assertThat(events.getFirst().event().src()).isEqualTo("x");
     }
 
     @Test
@@ -141,5 +152,25 @@ class PersistenceIntegrationTest {
                     """))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.paths", hasSize(greaterThan(0))));
+    }
+
+    @Test
+    void recovery_replaysEventsAtArrivalTime_notRestartTime() throws Exception {
+        Instant now = Instant.now();
+        jdbc.update("INSERT INTO event_log (space_id, arrived_at, src, dst, intensity) VALUES (?, ?, ?, ?, ?)",
+            "recovery-test", Timestamp.from(now.minus(Duration.ofHours(2))), "user", "topic:stale", 5.0);
+        jdbc.update("INSERT INTO event_log (space_id, arrived_at, src, dst, intensity) VALUES (?, ?, ?, ?, ?)",
+            "recovery-test", Timestamp.from(now), "user", "topic:current", 1.0);
+
+        recoveryService.recoverSpace("recovery-test");
+
+        // Two hours of decay leave the stale topic at about 1% of its intensity, so the
+        // current one must rank first. Replaying at restart time would rank it 5 to 1.
+        mockMvc.perform(get("/api/v1/focus")
+                .param("space", "recovery-test")
+                .param("k", "3"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[1].id").value("topic:current"))
+            .andExpect(jsonPath("$.items[2].id").value("topic:stale"));
     }
 }

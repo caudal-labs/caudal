@@ -14,8 +14,17 @@ public record CaudalProperties(
     long snapshotIntervalSeconds,
     int snapshotsToKeep,
     int walRetentionDays,
+    DecayClock decayClock,
     Pathways pathways
 ) {
+
+    /**
+     * Which time decides an event's decay. {@code ARRIVAL} (the default) uses the time the
+     * server received it, so client timestamps cannot change scores. {@code EVENT} uses the
+     * event's own timestamp, never later than its arrival, which allows replaying or
+     * backfilling past sessions. Events without a timestamp always use arrival time.
+     */
+    public enum DecayClock { ARRIVAL, EVENT }
 
     public record Pathways(ModeConfig fast, ModeConfig balanced, ModeConfig deep) {
 
@@ -72,6 +81,9 @@ public record CaudalProperties(
         }
         if (walRetentionDays <= 0) {
             walRetentionDays = 7;
+        }
+        if (decayClock == null) {
+            decayClock = DecayClock.ARRIVAL;
         }
         if (pathways == null) {
             pathways = new Pathways(null, null, null);

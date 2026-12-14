@@ -6,24 +6,47 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Random;
+import java.util.function.ToLongFunction;
 
 public final class MemoryEngine {
 
+    /** Applies every event as if it happened in {@code currentBucket}. */
     public void applyEvents(SpaceState space, List<Event> events, long currentBucket) {
+        applyEvents(space, events, event -> currentBucket);
+    }
+
+    /**
+     * Applies each event in the bucket {@code bucketOf} gives it. An event older than the
+     * edge's last update is added already decayed, so the result does not depend on the
+     * order events arrive in. Pruning runs as of the latest bucket in the batch.
+     */
+    public void applyEvents(SpaceState space, List<Event> events, ToLongFunction<Event> bucketOf) {
+        if (events.isEmpty()) {
+            return;
+        }
         SpaceConfig config = space.config();
+        long latestBucket = Long.MIN_VALUE;
 
         for (Event event : events) {
+            long bucket = bucketOf.applyAsLong(event);
+            latestBucket = Math.max(latestBucket, bucket);
+
             EdgeKey key = new EdgeKey(event.src(), event.dst());
-            EdgeState edge = space.getOrCreateEdge(key, currentBucket);
+            EdgeState edge = space.getOrCreateEdge(key, bucket);
+            double deposit = event.intensity() * config.depositScale();
 
-            applyDecay(edge, currentBucket, config.decayPerBucket());
-
-            edge.setScore(edge.score() + event.intensity() * config.depositScale());
-            edge.setLastUpdatedBucket(currentBucket);
+            if (bucket >= edge.lastUpdatedBucket()) {
+                applyDecay(edge, bucket, config.decayPerBucket());
+                edge.setScore(edge.score() + deposit);
+                edge.setLastUpdatedBucket(bucket);
+            } else {
+                long age = edge.lastUpdatedBucket() - bucket;
+                edge.setScore(edge.score() + deposit * Math.pow(1.0 - config.decayPerBucket(), age));
+            }
             edge.incrementRawCount();
         }
 
-        prune(space, currentBucket);
+        prune(space, latestBucket);
         space.incrementEventCounter(events.size());
         pruneModulations(space);
     }
