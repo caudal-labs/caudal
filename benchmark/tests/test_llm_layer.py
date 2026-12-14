@@ -1,7 +1,7 @@
 import json
 from types import SimpleNamespace
 
-from caudal_bench.answer import _ranked_context, contexts, correct
+from caudal_bench.answer import _ranked_context, contexts, correct, same_item
 from caudal_bench.extract import extract_session, quality
 from caudal_bench.generate import generate_session
 from caudal_bench.llm import Claude
@@ -76,3 +76,12 @@ def test_item_names_do_not_double_the_article():
     for s in generate(10, seed=7):
         for t in s.turns:
             assert "the The" not in t.text and "The The" not in t.text
+
+
+def test_item_names_match_loosely_but_not_wrongly():
+    assert same_item("Lumen", "the Lumen offer")
+    assert same_item("the Velora X3", "Velora X3")
+    assert same_item("retry_policy.py", "retry_policy.py")
+    assert not same_item("Northwind", "the Lumen offer")
+    assert not same_item("unknown", "Velora X3")
+    assert not same_item("X3", "Velora X3")  # too short to count

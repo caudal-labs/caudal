@@ -101,7 +101,6 @@ def cmd_extract(args) -> None:
 
 
 def cmd_answer(args) -> None:
-    from collections import defaultdict
     from statistics import mean
 
     from .answer import STRATEGIES, contexts, estimate, run_jobs
@@ -115,7 +114,7 @@ def cmd_answer(args) -> None:
     if not args.no_caudal:
         client = Caudal(args.caudal_url, args.api_key)
         client.check_event_clock()
-    strategies = tuple(s for s in STRATEGIES if client or s != "caudal-user")
+    strategies = tuple(s for s in STRATEGIES if client or not s.startswith("caudal"))
     run_id = datetime.now(timezone.utc).strftime("%Y%m%d%H%M%S")
     jobs = [j for s in sessions
             for j in contexts(s, client, run_id, args.decay_per_bucket, args.budget, strategies)]
@@ -129,22 +128,30 @@ def cmd_answer(args) -> None:
     out = Path(args.results)
     out.mkdir(parents=True, exist_ok=True)
     (out / f"{name}.jsonl").write_text("".join(json.dumps(r) + "\n" for r in rows))
-    by = defaultdict(list)
-    for r in rows:
-        by[(r["strategy"], r["family"])].append(float(r["correct"]))
-        by[(r["strategy"], "all")].append(float(r["correct"]))
     families = sorted({r["family"] for r in rows}, key=lambda f: (f not in gen.FAMILIES, f))
+    n_probes = len({r["probe"] for r in rows})
+    n_stated = len({r["probe"] for r in rows if r["value_stated"]})
     lines = [f"# Answering layer: {name}", "",
-             f"{len({r['probe'] for r in rows})} probes, context budget {args.budget} turns "
-             f"(`full` has every turn). Right = the answer contains the gold value.", "",
-             "| strategy | avg turns | " + " | ".join(families) + " | **all** (95% CI) |",
-             "|---|---:|" + "---:|" * (len(families) + 1)]
+             f"{n_probes} probes, context budget {args.budget} turns (`full` has every turn).", "",
+             "- **item**: Claude Sonnet 5.5 names the item the probe refers to (all probes).",
+             f"- **value**: the answer contains the gold value ({n_stated} probes whose value the "
+             "conversation states before the probe).", "",
+             "| strategy | avg turns | " + " | ".join(f"item: {f}" for f in families)
+             + " | **item, all** (95% CI) | **value** (95% CI) |",
+             "|---|---:|" + "---:|" * (len(families) + 2)]
     for strat in strategies:
-        cells = [f"{mean(by[(strat, f)]):.2f}" if by[(strat, f)] else "" for f in families]
-        allv = by[(strat, "all")]
-        lo, hi = bootstrap_ci(allv)
-        turns = mean(r["turns"] for r in rows if r["strategy"] == strat)
-        lines.append(f"| {strat} | {turns:.1f} | " + " | ".join(cells) + f" | **{mean(allv):.2f}** ({lo:.2f}–{hi:.2f}) |")
+        mine = [r for r in rows if r["strategy"] == strat]
+        cells = []
+        for f in families:
+            vals = [float(r["item_correct"]) for r in mine if r["family"] == f]
+            cells.append(f"{mean(vals):.2f}" if vals else "")
+        items = [float(r["item_correct"]) for r in mine]
+        values = [float(r["value_correct"]) for r in mine if r["value_stated"]]
+        (ilo, ihi), (vlo, vhi) = bootstrap_ci(items), bootstrap_ci(values)
+        turns = mean(r["turns"] for r in mine)
+        lines.append(f"| {strat} | {turns:.1f} | " + " | ".join(cells)
+                     + f" | **{mean(items):.2f}** ({ilo:.2f}–{ihi:.2f})"
+                     + (f" | **{mean(values):.2f}** ({vlo:.2f}–{vhi:.2f}) |" if values else " | |"))
     lines += ["", f"- sessions: `{args.sessions}`", f"- {claude.usage.line()}"]
     report = "\n".join(lines) + "\n"
     (out / f"{name}.md").write_text(report)

@@ -19,12 +19,17 @@ from .model import Session, Turn
 
 SYSTEM = """You label chat turns for an attention memory.
 
-For the current turn, list every known entity the turn refers to: by name, by a
-description ("the barn one", "the white one"), or by a pronoun whose meaning is clear
-from the previous turn. Include a topic when the turn talks about the topic in general.
-Do not list entities that only earlier turns mention.
+"entities": every known entity the current turn refers to: by name, by a description
+("the barn one", "the white one"), or by a pronoun whose meaning is clear from the
+previous turn. Include a topic only when the turn's words name it or its kind of thing
+("for the apartment", "a solid apartment choice"), also when the turn names an item.
+Do not add a topic when the turn names only an item. Do not list entities that only
+earlier turns mention.
 
-"drops": entities the user says to forget, set aside or stop considering.
+"drops": entities the user explicitly says to forget, set aside or stop considering.
+When the user drops a topic, also list every item of that topic: items share the
+topic's prefix, so topic:car has items car:... A change of subject is not a drop.
+
 "decision": true only when the user states a choice or a preference, such as
 "I like X best" or "let's go with X". Always false for assistant turns."""
 

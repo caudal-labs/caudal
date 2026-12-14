@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import os
 import threading
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -79,11 +80,17 @@ class Claude:
     def _cached(self, request: dict, call) -> dict:
         key = hashlib.sha256(json.dumps(request, sort_keys=True).encode()).hexdigest()
         path = self.cache_dir / f"{key}.json"
-        if path.exists():
+        try:
+            result = json.loads(path.read_text())
             self.usage.hit()
-            return json.loads(path.read_text())
+            return result
+        except (FileNotFoundError, json.JSONDecodeError):
+            pass  # not cached yet, or another thread is writing it
         result = call()
-        path.write_text(json.dumps(result))
+        # Write to a temporary file and rename it, so no thread reads a half-written file.
+        tmp = path.with_suffix(f".{threading.get_ident()}.tmp")
+        tmp.write_text(json.dumps(result))
+        os.replace(tmp, path)
         return result
 
     def extract(self, system: str, prompt: str, schema: dict) -> dict:
@@ -108,14 +115,14 @@ class Claude:
 
         return self._cached(request, call)
 
-    def answer(self, system: str, prompt: str) -> dict:
-        """Return {"text": ..., "refused": bool} from Claude Sonnet 5.5."""
+    def answer(self, system: str, prompt: str, schema: dict) -> dict:
+        """Return {"json": {...}, "refused": bool} from Claude Sonnet 5.5."""
         request = {
             "model": ANSWER_MODEL,
             "max_tokens": 4000,
             "system": system,
             "messages": [{"role": "user", "content": prompt}],
-            "output_config": {"effort": "low"},
+            "output_config": {"effort": "low", "format": {"type": "json_schema", "schema": schema}},
         }
 
         def call():
@@ -125,8 +132,10 @@ class Claude:
                 **request, betas=["server-side-fallback-2026-07-01"], fallbacks="default"
             )
             self.usage.add(ANSWER_MODEL, r.usage.input_tokens, r.usage.output_tokens)
+            if r.stop_reason == "refusal":
+                return {"json": {"item": "", "answer": ""}, "refused": True}
             text = "".join(b.text for b in r.content if b.type == "text")
-            return {"text": text, "refused": r.stop_reason == "refusal"}
+            return {"json": json.loads(text), "refused": False}
 
         return self._cached(request, call)
 

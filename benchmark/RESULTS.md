@@ -1,11 +1,9 @@
 # Results
 
-Ranking layer, with the oracle labels. The decay rate was chosen on the tuning set
-(`data/generated.jsonl`, seed 7) and is reported on the held-out set
-(`data/heldout.jsonl`, seed 8, 300 probes). Accuracy@1 is the share of probes where
-the method ranks the gold item first. Brackets show a 95% bootstrap interval.
-
-The LLM layers (extracted labels, answering) have not run yet.
+The decay rate was chosen on the tuning set (`data/generated.jsonl`, seed 7). Every
+result below is on the held-out set (`data/heldout.jsonl`, seed 8, 300 probes)
+unless it says otherwise. Accuracy@1 is the share of probes where the method ranks
+the gold item first. Brackets show a 95% bootstrap interval.
 
 ## Summary
 
@@ -26,13 +24,76 @@ The LLM layers (extracted labels, answering) have not run yet.
    opposite. Two of the five hand-written sessions show the same split.
 5. **Every simple baseline stays near 0.33.** Recency, frequency and keyword search
    each solve some families and fail the others.
+6. **Labels written by Claude Haiku 5.5 work as well as hand-made ones**: 0.85
+   against 0.86, once the labelling rules are explicit. With vaguer rules the first
+   run scored 0.63, so the rules matter as much as the decay rate.
+7. **In an agent, Caudal finds what the user means with a quarter of the context.**
+   Choosing 6 turns with Caudal, Claude Sonnet 5.5 names the item the user means in
+   0.87 of probes; with the last 6 turns, 0.50; with keyword search, 0.27; with all
+   24 turns, 0.99.
 
 On this task Caudal's value is not a better ranking. Its value is that a developer
 does not have to write, store and serve the heuristic. The benchmark does not yet
 test what a heuristic cannot do easily: paths across several hops, and memory shared
 across sessions and agents.
 
-## Held-out set, half-life 2 minutes
+## Answering layer
+
+Each strategy picks the turns Claude Sonnet 5.5 sees, then Sonnet answers the probe
+in JSON: which item the user means, and the answer. Labels come from Claude Haiku
+5.5 (`data/heldout.extracted.jsonl`), and Caudal runs with a 2-minute half-life.
+
+- **item**: Sonnet names the gold item, on all 300 probes.
+- **value**: the answer contains the gold value, only on the 144 probes whose value
+  the conversation states before the probe. In the other 156 nobody can know it.
+
+| strategy | turns shown | single | aside | stale | return | interleaved | drop | **item** | **value** |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| full | 24.3 | 1.00 | 1.00 | 1.00 | 1.00 | 0.98 | 0.96 | **0.99** (0.98–1.00) | **0.97** (0.94–0.99) |
+| decayed+cue+drop | 5.6 | 1.00 | 0.68 | 1.00 | 0.80 | 0.84 | 0.96 | **0.88** (0.84–0.91) | **0.62** (0.55–0.70) |
+| caudal-user | 5.6 | 1.00 | 0.68 | 1.00 | 0.72 | 0.84 | 0.96 | **0.87** (0.83–0.90) | **0.62** (0.54–0.69) |
+| decayed+cue+drop+bm25 | 5.6 | 1.00 | 0.56 | 1.00 | 0.48 | 0.48 | 0.82 | **0.72** (0.67–0.77) | **0.81** (0.74–0.87) |
+| caudal-user+bm25 | 5.6 | 1.00 | 0.56 | 1.00 | 0.36 | 0.48 | 0.82 | **0.70** (0.65–0.75) | **0.81** (0.75–0.88) |
+| last | 6.0 | 1.00 | 0.98 | 1.00 | 0.00 | 0.00 | 0.00 | **0.50** (0.44–0.56) | **0.17** (0.11–0.24) |
+| bm25 | 6.0 | 0.82 | 0.32 | 0.34 | 0.04 | 0.06 | 0.06 | **0.27** (0.22–0.33) | **0.67** (0.60–0.75) |
+
+How each ranked strategy picks turns: it keeps the last 2 turns, then adds turns that
+mention the item it ranks first, most recent first. The `+bm25` versions add the
+item's turns that best match the probe's words instead. That brings in the turn that
+states the value (value 0.62 → 0.81), but often drops the turn where the user chose
+the item, so Sonnet more often names another item (0.87 → 0.70). A context that keeps
+both turns is the next thing to try.
+
+## Extraction
+
+Claude Haiku 5.5 reads each turn, the turn before it and the session's list of
+entities, and returns the entities the turn refers to, any drops, and whether the user
+states a decision. Agreement with the oracle labels on the held-out set:
+
+| label | first prompt: precision / recall | final prompt: precision / recall |
+|---|---|---|
+| mentions | 0.98 / 0.99 | 0.98 / 0.98 |
+| drops | 0.30 / 0.37 | 0.80 / 1.00 |
+| decisions | 1.00 / 1.00 | 1.00 / 1.00 |
+| cues | 0.97 / 1.00 | 0.97 / 1.00 |
+
+The first prompt dropped only the topic in "forget the cars", not its items, and read
+a change of subject as a drop. Ranking on those labels scored 0.63
+(`results/heldout.extracted-v1-hl2.md`). The final prompt says both rules explicitly
+and was checked on 30 tuning sessions before it ran on the held-out set. Ranking on
+its labels, half-life 2 minutes:
+
+| method | single | aside | stale | return | interleaved | drop | **all** (95% CI) |
+|---|---:|---:|---:|---:|---:|---:|---:|
+| decayed+cue+drop | 0.92 | 0.72 | 0.96 | 0.80 | 0.84 | 0.96 | **0.87** (0.83–0.90) |
+| caudal-user | 0.92 | 0.70 | 0.92 | 0.76 | 0.84 | 0.96 | **0.85** (0.81–0.89) |
+| caudal | 0.82 | 0.76 | 0.84 | 0.76 | 0.84 | 0.82 | **0.81** (0.76–0.85) |
+| recency | 1.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00 | **0.33** (0.28–0.39) |
+
+The LLM runs cost about $6.80 in total, including a first answering run whose test
+was flawed (`results/v1/`: probes asked for values the chat never stated).
+
+## Held-out set, half-life 2 minutes (oracle labels)
 
 | method | single | aside | stale | return | interleaved | drop | **all** (95% CI) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -46,7 +107,7 @@ across sessions and agents.
 | recency | 1.00 | 0.00 | 1.00 | 0.00 | 0.00 | 0.00 | **0.33** (0.28–0.39) |
 | bm25 | 0.33 | 0.28 | 0.21 | 0.28 | 0.31 | 0.26 | **0.28** (0.24–0.32) |
 
-## Held-out set, default half-life (13.5 minutes)
+## Held-out set, default half-life (13.5 minutes, oracle labels)
 
 | method | single | aside | stale | return | interleaved | drop | **all** (95% CI) |
 |---|---:|---:|---:|---:|---:|---:|---:|
@@ -107,4 +168,8 @@ Five probes, so these are examples, not statistics (`results/hand-hl*.md`):
   while the main thread stays.
 - Pitch Caudal as the attention layer you do not have to build, not as a smarter
   ranker, until a benchmark shows a gain a heuristic cannot match. Candidates:
-  multi-hop paths, and memory shared across sessions.
+  multi-hop paths, and memory shared across sessions. The pitch the numbers support:
+  "your agent finds what the user means 87% of the time with a quarter of the
+  context, against 50% with the last messages".
+- Ship the extraction prompt (`caudal_bench/extract.py`) with the integrations: the
+  labelling rules decide whether Caudal works.
