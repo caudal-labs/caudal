@@ -11,12 +11,22 @@
   "plugins": [
     {
       "name": "caudal-attention",
-      "description": "Integrates Caudal's temporal attention signal into Claude Code. The agent emits events as it works and queries what matters now before every decision — so focus emerges from real interactions, not heuristics.",
+      "description": "Gives Claude Code Caudal's attention memory: an MCP server with remember, what_matters, forget and paths tools, and a skill that says when to use them, so focus comes from what happens in the session.",
       "source": "./",
       "strict": false,
       "skills": [
         "./skills/caudal-attention"
-      ]
+      ],
+      "mcpServers": {
+        "caudal": {
+          "command": "uvx",
+          "args": [
+            "--from",
+            "git+https://github.com/caudal-labs/caudal#subdirectory=mcp-server",
+            "caudal-mcp"
+          ]
+        }
+      }
     }
   ]
 }

@@ -64,6 +64,20 @@ jobs:
       - name: Run Testcontainers integration tests
         run: mvn clean verify -pl server -am -B -Dgroups=testcontainers
 
+  mcp-server:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: mcp-server
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up uv
+        uses: astral-sh/setup-uv@v6
+
+      - name: Test the MCP server
+        run: uv run pytest -q
+
   docker:
     needs: [build, integration-tests]
     runs-on: ubuntu-latest

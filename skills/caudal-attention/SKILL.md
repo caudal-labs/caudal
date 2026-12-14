@@ -18,6 +18,10 @@ description: |
 
 # Caudal: Working Memory for AI Agents
 
+> **If the Caudal MCP tools are available** (`remember`, `what_matters`, `forget`,
+> `paths`, for example as `mcp__caudal__remember`), use them instead of the curl
+> calls below: they send the same events and queries, and need no shell access.
+
 ## Why this exists
 
 You have tools. You have retrieval. You have reasoning. But you lack something
