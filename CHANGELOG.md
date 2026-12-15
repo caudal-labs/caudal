@@ -7,6 +7,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `recall(space, user="user:me", topics=None, k=5)` in the Python package, on both
+  `Store` and `Server`: a topic's items ranked by the topic's score plus the user's
+  own score, so a stated choice wins a tie. Built only on `next()`. The LangGraph
+  example uses it (#51, thanks @techkayacodes)
 - `examples/langgraph`: a LangGraph chat agent that uses Caudal, embedded, to choose
   which turns go into the prompt, with offline tests run in CI
 - `caudal` 0.2.0 on PyPI, the Python package (`python/`), with no dependencies:
