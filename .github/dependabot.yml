@@ -1,0 +1,35 @@
+# Dependency updates: checked monthly, one grouped PR per ecosystem and folder.
+# Security fixes come separately, as soon as an advisory is published.
+version: 2
+updates:
+  - package-ecosystem: maven
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      maven:
+        patterns: ["*"]
+
+  - package-ecosystem: uv
+    directories:
+      - /python
+      - /mcp-server
+      - /benchmark
+    schedule:
+      interval: monthly
+    groups:
+      python:
+        patterns: ["*"]
+
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: monthly
+    groups:
+      actions:
+        patterns: ["*"]
+
+  - package-ecosystem: docker-compose
+    directory: /docker
+    schedule:
+      interval: monthly
