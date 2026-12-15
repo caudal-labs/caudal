@@ -140,7 +140,7 @@ Chat moves fast: a 2-minute half-life suited it best in the benchmark (the defau
 
 Then build the prompt from the turns about the items `focus` returns, plus the last message or two. The benchmark has a complete version, including how to get entities out of each turn with a small model: [benchmark/caudal_bench/extract.py](benchmark/caudal_bench/extract.py) and [benchmark/caudal_bench/answer.py](benchmark/caudal_bench/answer.py).
 
-More clients: [Python package](python/README.md), [Python with plain HTTP](examples/python), [TypeScript and JavaScript](examples/js), [Java](examples/java), [Scala](examples/scala), [curl](examples/curl).
+More clients: [Python package](python/README.md), [a LangGraph agent](examples/langgraph), [Python with plain HTTP](examples/python), [TypeScript and JavaScript](examples/js), [Java](examples/java), [Scala](examples/scala), [curl](examples/curl).
 
 ## How it works
 
@@ -274,7 +274,7 @@ That's all: the hooks and the MCP server share the local file. To use a Caudal s
 
 The hooks never block Claude: if Caudal is down they do nothing. Turn them off with `CAUDAL_HOOKS=off`. Each project gets its own memory, named after its folder.
 
-**Any agent framework.** In Python (LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your own loop), `pip install caudal` and call `mem.events(...)` after each turn and `mem.next(...)` before building the prompt, with no server. In any other language (Spring AI, TypeScript), use the server: it is plain HTTP and JSON, `/events` after each turn and `/next` or `/focus` before the prompt.
+**Any agent framework.** In Python (LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your own loop), `pip install caudal` and call `mem.events(...)` after each turn and `mem.next(...)` before building the prompt, with no server. A complete LangGraph agent: [examples/langgraph](examples/langgraph). In any other language (Spring AI, TypeScript), use the server: it is plain HTTP and JSON, `/events` after each turn and `/next` or `/focus` before the prompt.
 
 ## For AI coding agents
 
