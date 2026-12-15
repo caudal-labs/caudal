@@ -1,7 +1,7 @@
 """Runs the graph with fake models, so it needs no API key: checks that Caudal, not
 recency, decides which turns go into the prompt.
 
-    uv run --with pytest --with caudal --with langgraph --with anthropic pytest examples/langgraph
+    uv run --with pytest --with ./python --with langgraph --with anthropic pytest examples/langgraph
 """
 
 from __future__ import annotations
