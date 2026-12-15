@@ -315,18 +315,9 @@ Raw outputs for every run, question by question, are in [results/](results).
 
 ## What this means for Caudal
 
-- ~~Change the default decay for chat, or document a rate per use case.~~ Done:
-  each space can have its own half-life (`PUT /spaces/{id}/settings`
-  `{"halfLifeSeconds": 120}`), and `CAUDAL_HALF_LIFE` sets the server default in
-  plain time. The README suggests a half-life per use case. Rerun with the server at
-  its default and each benchmark space set to 2 minutes: Caudal 86% with hand-made
-  labels and 86% with Haiku's, as with the server-wide setting. Smaller time steps
-  are still open: changing the step size on a server with data would corrupt stored
-  scores, so it needs a migration first.
-- ~~Document `/next?src=<user or session node>` as the way to ask what the user is
-  on now.~~ Done in the API description of `/focus` and `/next`, the README ("Which
-  query to use"), the API reference and `llms.txt`. A `/focus` option that counts
-  only one node's links would duplicate `/next` from that node, so it was not added.
+- Allow time steps shorter than 30 seconds. They explain the 6 questions the
+  heuristic gets right and Caudal misses (Finding 4). Changing the step size on a
+  server with data would corrupt stored scores, so it needs a migration first.
 - Look at two-speed decay: keep a fast and a slow score, so an aside fades fast
   while the main thread stays.
 - Present Caudal as the attention layer you don't have to build, not as a smarter
