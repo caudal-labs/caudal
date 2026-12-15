@@ -7,6 +7,7 @@
 [![Benchmark](https://img.shields.io/badge/benchmark-87%25%20vs%2050%25-brightgreen.svg)](benchmark/RESULTS.md)
 [![PyPI](https://img.shields.io/pypi/v/caudal.svg?label=pypi%20caudal)](https://pypi.org/project/caudal/)
 [![Docker](https://img.shields.io/badge/docker-ghcr.io%2Fcaudal--labs%2Fcaudal--server-2496ED.svg)](https://github.com/caudal-labs/caudal/pkgs/container/caudal-server)
+[![Caudal MCP server on Glama](https://glama.ai/mcp/servers/caudal-labs/caudal/badges/score.svg)](https://glama.ai/mcp/servers/caudal-labs/caudal)
 
 <p align="center">
   <img src="docs/assets/caudal-demo.gif" alt="A chat about strollers, then cars. Caudal's scores rise with each mention and fade with time. When the user asks about 'the stroller I liked', the agent with Caudal answers 'The Koala Trek weighs 7.3 kg'; the agent with only the last 6 messages cannot tell." width="860">
@@ -257,7 +258,7 @@ Embedded mode reads `CAUDAL_DB` (the file) and `CAUDAL_HALF_LIFE` (how fast scor
 claude mcp add caudal -- uvx caudal-mcp
 ```
 
-Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md).
+Configuration for other clients and an example session: [mcp-server/README.md](mcp-server/README.md). The server is also listed on [Glama](https://glama.ai/mcp/servers/caudal-labs/caudal), where you can browse its tools before you install it.
 
 **Claude Code plugin.** One install gives Claude Code three things:
 

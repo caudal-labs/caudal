@@ -2,7 +2,7 @@
 
 <!-- mcp-name: io.github.caudal-labs/caudal-mcp -->
 
-[![PyPI](https://img.shields.io/pypi/v/caudal-mcp.svg)](https://pypi.org/project/caudal-mcp/) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.caudal--labs%2Fcaudal--mcp-blue.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=caudal)
+[![PyPI](https://img.shields.io/pypi/v/caudal-mcp.svg)](https://pypi.org/project/caudal-mcp/) [![MCP Registry](https://img.shields.io/badge/MCP%20Registry-io.github.caudal--labs%2Fcaudal--mcp-blue.svg)](https://registry.modelcontextprotocol.io/v0/servers?search=caudal) [![Caudal MCP server on Glama](https://glama.ai/mcp/servers/caudal-labs/caudal/badges/score.svg)](https://glama.ai/mcp/servers/caudal-labs/caudal)
 
 An [MCP](https://modelcontextprotocol.io) server that gives any agent [Caudal](https://github.com/caudal-labs/caudal)'s attention memory: Claude Code, Claude Desktop, Cursor, VS Code, or your own agent. The agent records what comes up as it works and asks what matters now, with no code to write.
 
