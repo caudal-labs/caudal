@@ -42,12 +42,19 @@ follows from the story of the chat. One of the 300, shortened (`drop-000` in
 `data/heldout.jsonl`):
 
 > **User:** I'm shopping for bikes.
+>
 > **Assistant:** For bikes, I'd look at the Ridgeline 29, the Cirrus Road and the Urbo Fold.
+>
 > *... four lines comparing gears and prices ...*
+>
 > **User:** The Cirrus Road looks like the one for me.
+>
 > **User:** Different subject: I need to look at espresso machines.
+>
 > *... a dozen lines about espresso machines, ending with "the Torre Pro looks like the one for me" ...*
+>
 > **User:** Forget the espresso machines, I'm not getting one after all.
+>
 > **User:** Ok. So what was the weight of the one I liked?
 >
 > Right item: the Cirrus Road (8.6 kg). The Torre Pro is more recent, but the user
