@@ -1,6 +1,6 @@
 # Caudal
 
-> Caudal is an attention memory for AI agents: a small HTTP server that tells an agent what matters right now. The agent sends events (an edge src → dst with an intensity, such as "user:123 mentioned stroller:koala-trek"). Caudal keeps a score per edge that grows with every event and halves after a fixed time, and answers "what matters now" for a user, a topic or any entity. It is open source (Apache 2.0), written in Java with Spring Boot and Postgres, and runs with Docker.
+> Caudal is an attention memory for AI agents: it tells an agent what matters right now. It runs inside your app or agent as a Python library on a SQLite file (`pip install caudal`, no server), inside an MCP server (`uvx caudal-mcp`), or next to it as a server (Java, Spring Boot and Postgres, with Docker), with the same engine and the same scores. The agent sends events (an edge src → dst with an intensity, such as "user:123 mentioned stroller:koala-trek"). Caudal keeps a score per edge that grows with every event and halves after a fixed time, and answers "what matters now" for a user, a topic or any entity. It is open source (Apache 2.0).
 
 Use Caudal to choose what goes into an agent's prompt when users switch topics and come back to earlier ones, in long sessions, or to rank tools, files or documents by recent use. It does not replace a vector database or the chat history. In a benchmark of 300 conversations, Claude Sonnet 5.5 found the item the user meant 87% of the time from 5.6 lines picked with Caudal, against 50% from the last 6 messages and 99% from the whole 24-line chat.
 
@@ -32,5 +32,5 @@ Key facts:
 
 ## Optional
 
-- [Documentation site](https://www.caudal-labs.com/)
+- [Documentation site](https://caudal-labs.com/docs): every page also as Markdown, such as https://caudal-labs.com/docs/api.md, and all of them in https://caudal-labs.com/llms-full.txt
 - [Contributing](https://github.com/caudal-labs/caudal/blob/main/CONTRIBUTING.md)
