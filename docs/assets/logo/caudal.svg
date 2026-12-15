@@ -1,0 +1,60 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
+  <defs>
+    <radialGradient id="glow" cx="50%" cy="42%" r="55%">
+      <stop offset="0" stop-color="#1d4f9c" stop-opacity="0.55"/>
+      <stop offset="0.55" stop-color="#0b1f45" stop-opacity="0.35"/>
+      <stop offset="1" stop-color="#000" stop-opacity="0"/>
+    </radialGradient>
+    <linearGradient id="peak" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#9fd0ff"/>
+      <stop offset="0.35" stop-color="#2f6fc4"/>
+      <stop offset="1" stop-color="#0a1c3d"/>
+    </linearGradient>
+    <linearGradient id="river" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#e8f5ff"/>
+      <stop offset="0.5" stop-color="#6cc0ff"/>
+      <stop offset="1" stop-color="#2a7de1"/>
+    </linearGradient>
+    <linearGradient id="fadeV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="0.78" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <mask id="riverFade" maskUnits="userSpaceOnUse" x="0" y="160" width="512" height="290">
+      <rect x="0" y="160" width="512" height="290" fill="url(#fadeV)"/>
+    </mask>
+    <linearGradient id="baseV" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff"/><stop offset="0.8" stop-color="#fff"/><stop offset="1" stop-color="#000"/>
+    </linearGradient>
+    <mask id="baseFade" maskUnits="userSpaceOnUse" x="0" y="100" width="512" height="232">
+      <rect x="0" y="100" width="512" height="232" fill="url(#baseV)"/>
+    </mask>
+    <filter id="soft" x="-50%" y="-50%" width="200%" height="200%">
+      <feGaussianBlur stdDeviation="10"/>
+    </filter>
+  </defs>
+
+  <rect width="512" height="512" fill="#03060c"/>
+  <rect width="512" height="512" fill="url(#glow)"/>
+
+  <!-- two peaks, as in the Caudal Labs mark -->
+  <g mask="url(#baseFade)"><path d="M40 330 L190 132 L238 196 L292 112 L472 330 Z" fill="url(#peak)"/>
+  <path d="M190 132 L214 214 L238 196 Z M292 112 L270 210 L300 188 Z" fill="#cfe8ff" opacity="0.55"/></g>
+
+  <g mask="url(#riverFade)">
+  <!-- the flow: starts between the peaks and widens toward the viewer -->
+  <path d="M262 168
+           C 236 226, 300 250, 262 300
+           C 226 348, 150 380, 150 450
+           L 330 450
+           C 290 390, 330 350, 344 300
+           C 360 246, 282 222, 262 168 Z"
+        fill="url(#river)" opacity="0.95"/>
+  <path d="M262 190 C 252 236, 304 258, 276 304 C 248 350, 214 380, 238 430"
+        fill="none" stroke="#ffffff" stroke-width="5" stroke-linecap="round" opacity="0.7"/>
+  </g>
+
+  <!-- attention: what came up recently glows brightest, older items fade -->
+  <circle cx="246" cy="404" r="30" fill="#bfe6ff" filter="url(#soft)" opacity="0.9"/>
+  <circle cx="246" cy="404" r="17" fill="#ffffff"/>
+  <circle cx="300" cy="296" r="11" fill="#ffffff" opacity="0.75"/>
+  <circle cx="268" cy="218" r="7" fill="#ffffff" opacity="0.45"/>
+</svg>
