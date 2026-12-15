@@ -12,8 +12,8 @@ in one transaction, so the MCP server and the hooks can use the same file at onc
 Spaces are small (decay drops old edges), so reading one is fast.
 
 Differences from the server, by design: time is always the arrival time (no event-time
-clock), only the calls caudal.Server also has (events, modulate, next, focus, pathways,
-delete), and no per-space settings: the half-life comes from CAUDAL_HALF_LIFE.
+clock), only the calls caudal.Server also has (events, modulate, next, focus, recall,
+pathways, delete), and no per-space settings: the half-life comes from CAUDAL_HALF_LIFE.
 """
 
 from __future__ import annotations
@@ -28,6 +28,7 @@ from dataclasses import dataclass, field
 from pathlib import Path
 from typing import Callable, Iterable
 
+from caudal._recall import recall_items
 from caudal.errors import InvalidInput
 
 BUCKET_SECONDS = 30
@@ -374,6 +375,11 @@ class Store:
 
     def focus(self, space_id: str, k: int = 10) -> list[dict]:
         return focus(self._read(space_id), k, self.bucket())
+
+    def recall(self, space_id: str, user: str = "user:me",
+               topics: Iterable[str] | str | None = None, k: int = 5) -> list[dict]:
+        """Items for user, scoped to topics when given, ranked by topic score plus user score."""
+        return recall_items(self, space_id, user=user, topics=topics, k=k)
 
     def pathways(self, space_id: str, start: str, k: int = 5, mode: str = "balanced",
                  seed: int | None = None) -> dict:
