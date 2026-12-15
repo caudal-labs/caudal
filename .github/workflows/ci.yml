@@ -78,6 +78,10 @@ jobs:
       - name: Test the caudal Python package
         run: uv run pytest -q
 
+      - name: Test the LangGraph example, with this caudal and fake models
+        working-directory: .
+        run: uv run --no-project --with ./python --with pytest --with langgraph --with anthropic pytest -q examples/langgraph
+
   mcp-server:
     runs-on: ubuntu-latest
     defaults:

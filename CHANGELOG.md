@@ -7,6 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `examples/langgraph`: a LangGraph chat agent that uses Caudal, embedded, to choose
+  which turns go into the prompt, with offline tests run in CI
 - `caudal` 0.2.0 on PyPI, the Python package (`python/`), with no dependencies:
   `caudal.connect()` runs Caudal in your process on a SQLite file, and
   `caudal.connect(url, api_key)` uses a server, with the same calls (`events`,
