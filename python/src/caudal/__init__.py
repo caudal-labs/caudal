@@ -38,8 +38,9 @@ def connect(url: str | None = None, api_key: str | None = None, *,
              ~/.caudal/caudal.db. Giving db always means embedded mode.
     timeout  server mode only: seconds to wait for each answer.
 
-    Both return objects with the same calls: events, modulate, next, focus, pathways
-    and delete. In embedded mode, CAUDAL_HALF_LIFE (such as 2m) sets how fast scores fade.
+    Both return objects with the same calls: events, modulate, next, focus, recall,
+    pathways and delete. In embedded mode, CAUDAL_HALF_LIFE (such as 2m) sets how fast
+    scores fade.
     """
     if db is not None:
         if url:

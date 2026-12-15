@@ -86,6 +86,25 @@ def test_seed_is_embedded_only(fake_caudal):
         caudal.Server(fake_caudal.url).pathways("s", "u", seed=1)
 
 
+def test_server_recall_ranks_topic_plus_user_scores(fake_caudal):
+    fake_caudal.next_items = {
+        "user:me": [
+            {"id": "topic:strollers", "score": 2.0},
+            {"id": "product:koala-trek", "score": 3.0},
+            {"id": "product:brisa-duo", "score": 1.0},
+        ],
+        "topic:strollers": [
+            {"id": "product:brisa-duo", "score": 1.0},
+            {"id": "product:koala-trek", "score": 1.0},
+        ],
+    }
+    got = caudal.Server(fake_caudal.url).recall("s", user="user:me", topics=["topic:strollers"], k=5)
+    assert [i["id"] for i in got] == ["product:koala-trek", "product:brisa-duo"]
+    assert got[0]["score"] == pytest.approx(4.0)
+    assert got[1]["score"] == pytest.approx(2.0)
+    assert [r["params"]["src"] for r in fake_caudal.requests] == ["user:me", "topic:strollers"]
+
+
 @pytest.mark.skipif(not os.environ.get("CAUDAL_TEST_URL"), reason="set CAUDAL_TEST_URL to run")
 def test_embedded_and_server_give_the_same_answers(tmp_path):
     """The same events through both modes give the same scores and order."""
@@ -101,7 +120,8 @@ def test_embedded_and_server_give_the_same_answers(tmp_path):
             mem.events(space, events)
             mem.modulate(space, [{"entity": "topic:cars", "attention": 0.05}])
         for call in (lambda m: m.next(space, "user:me", 5), lambda m: m.next(space, "topic:strollers", 5),
-                     lambda m: m.focus(space, 10)):
+                     lambda m: m.focus(space, 10),
+                     lambda m: m.recall(space, user="user:me", topics=["topic:strollers"], k=5)):
             got, want = call(local), call(server)
             assert [i["id"] for i in got] == [i["id"] for i in want]
             assert [i["score"] for i in got] == pytest.approx([i["score"] for i in want], rel=1e-6)

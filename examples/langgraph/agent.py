@@ -80,14 +80,18 @@ def build(mem: caudal.Store | caudal.Server, models: Models):
         the user's top item. Ties go to the higher topic score plus the user's own
         score, which is what makes a stated choice ("I like X best") win."""
         space = state["space"]
-        mine = {i["id"]: i["score"] for i in mem.next(space, USER, k=50)}
-        linked = {}
-        for topic in state["topics"]:
-            linked.update({i["id"]: i["score"] for i in mem.next(space, topic, k=20)})
         named = [e for e in state["turns"][-1]["entities"] if not e.startswith("topic:")]
-        candidates = named or [e for e in linked if not e.startswith("topic:")] \
-            or [e for e in mine if not e.startswith("topic:")]
-        top = max(candidates, key=lambda e: linked.get(e, 0.0) + mine.get(e, 0.0), default=None)
+        if len(named) == 1:
+            top = named[0]
+        else:
+            items = mem.recall(space, user=USER, topics=state["topics"], k=50)
+            if not items and state["topics"]:
+                items = mem.recall(space, user=USER, k=50)
+            if named:
+                scores = {i["id"]: i["score"] for i in items}
+                top = max(named, key=lambda e: scores.get(e, 0.0))
+            else:
+                top = items[0]["id"] if items else None
         earlier = state["turns"][:-1]  # the new message goes into the prompt on its own
         return {"context": pick(earlier, top)}
 

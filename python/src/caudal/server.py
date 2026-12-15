@@ -9,7 +9,9 @@ import json
 import urllib.error
 import urllib.parse
 import urllib.request
+from typing import Iterable
 
+from caudal._recall import recall_items
 from caudal.errors import CaudalError, InvalidInput, Unauthorized, Unreachable
 
 
@@ -66,6 +68,11 @@ class Server:
     def focus(self, space_id: str, k: int = 10) -> list[dict]:
         """What matters most in the whole space now, best first."""
         return self._send("GET", "/focus", params={"space": space_id, "k": k})["items"]
+
+    def recall(self, space_id: str, user: str = "user:me",
+               topics: Iterable[str] | str | None = None, k: int = 5) -> list[dict]:
+        """Items for user, scoped to topics when given, ranked by topic score plus user score."""
+        return recall_items(self, space_id, user=user, topics=topics, k=k)
 
     def pathways(self, space_id: str, start: str, k: int = 5, mode: str = "balanced",
                  seed: int | None = None) -> dict:
