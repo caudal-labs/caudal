@@ -78,3 +78,28 @@ def test_a_message_that_names_an_item_gets_that_items_turns(mem):
         chat(app, "chat:test", message, show=False)
     assert SCRIPT[4] in models.prompts[-1]  # the turn that introduced the Norte Max
     assert SCRIPT[0] not in models.prompts[-1]
+
+
+def test_two_named_items_keep_user_score_when_unlinked_to_current_topic(mem):
+    compare = "Wait, for the cars, would the Koala Trek fit better than the Velora Sport?"
+
+    class TopicCompareModels(FakeModels):
+        def extract(self, text, previous, known):
+            if text == compare:
+                return {
+                    "entities": ["product:koala-trek", "product:velora-sport"],
+                    "topics": ["topic:cars"],
+                    "drops": [],
+                    "decision": False,
+                }
+            return super().extract(text, previous, known)
+
+    models = TopicCompareModels()
+    app = build(mem, models)
+    for message in SCRIPT[:6]:
+        chat(app, "chat:test", message, show=False)
+    chat(app, "chat:test", compare, show=False)
+
+    last = models.prompts[-1]
+    assert SCRIPT[0] in last and SCRIPT[2] in last  # chosen earlier under user:me, not linked to topic:cars
+    assert SCRIPT[3] not in last  # Velora Sport (linked to topic:cars) loses to the chosen Koala Trek
