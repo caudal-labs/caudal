@@ -1,6 +1,6 @@
 [project]
 name = "caudal"
-version = "0.2.0"
+version = "0.3.0"
 description = "Attention memory for AI agents: tells an agent what matters right now. Runs in-process on SQLite, or against a Caudal server."
 readme = "README.md"
 license = "Apache-2.0"
