@@ -21,13 +21,13 @@ These are the conventions the [benchmark](../../benchmark/RESULTS.md) measured. 
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Claude API credentials: `ant auth login`, or set `ANTHROPIC_API_KEY`.
 
-Run these commands from the repository root. `--with ./python` uses the checked-out
-Caudal package, so the example can use APIs such as `recall()` before they are
+Run these commands from the repository root. `--with-editable ./python` uses the source in this
+checkout, so the example can use APIs such as `recall()` before they are
 released on PyPI.
 
 ```bash
-uv run --with ./python examples/langgraph/agent.py          # a scripted chat
-uv run --with ./python examples/langgraph/agent.py --chat   # talk to it yourself
+uv run --with-editable ./python examples/langgraph/agent.py          # a scripted chat
+uv run --with-editable ./python examples/langgraph/agent.py --chat   # talk to it yourself
 ```
 
 The scripted chat compares two strollers, chooses one, talks about cars for three turns, then asks "Back to the strollers: how much did the one I liked weigh?". From a real run:
@@ -61,5 +61,5 @@ The entity ids come from the model, so the same thing can get two ids ("product:
 The tests use fake models, so they need no API key:
 
 ```bash
-uv run --with pytest --with ./python --with langgraph --with anthropic pytest examples/langgraph
+uv run --with pytest --with-editable ./python --with langgraph --with anthropic pytest examples/langgraph
 ```
