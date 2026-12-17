@@ -85,16 +85,12 @@ def build(mem: caudal.Store | caudal.Server, models: Models):
             top = named[0]
         else:
             items = mem.recall(space, user=USER, topics=state["topics"], k=50)
-            used_fallback = False
             if not items and state["topics"]:
                 items = mem.recall(space, user=USER, k=50)
-                used_fallback = True
             if named:
-                scores = (
-                    {i["id"]: i["score"] for i in mem.recall(space, user=USER, k=50)}
-                    if state["topics"] and not used_fallback
-                    else {}
-                )
+                # The user's own score counts for every named item, so one chosen
+                # earlier isn't lost when it isn't linked to the topic named now.
+                scores = {i["id"]: i["score"] for i in mem.recall(space, user=USER, k=50)}
                 scores.update({i["id"]: i["score"] for i in items})
                 top = max(named, key=lambda e: scores.get(e, 0.0))
             else:
