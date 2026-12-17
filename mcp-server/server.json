@@ -3,7 +3,7 @@
   "name": "io.github.caudal-labs/caudal-mcp",
   "title": "Caudal",
   "description": "Attention memory for AI agents: remember what comes up, ask what matters now.",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "repository": {
     "url": "https://github.com/caudal-labs/caudal",
     "source": "github",
@@ -13,7 +13,7 @@
     {
       "registryType": "pypi",
       "identifier": "caudal-mcp",
-      "version": "0.2.1",
+      "version": "0.3.0",
       "transport": {
         "type": "stdio"
       },

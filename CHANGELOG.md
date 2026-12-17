@@ -26,6 +26,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
   Java and `test_engine.py` in Python
 - `AGENTS.md`: how to keep the two engines in step
 
+- caudal-mcp 0.3.0: a `recall` tool, the item the user means within a topic, with
+  the user's own choice counted, built on `caudal` 0.3.0's `recall()`. The
+  instructions send the agent to it when the user refers back ("the one I liked")
+
 ### Changed
 - caudal-mcp 0.2.0: without `CAUDAL_URL` it no longer calls
   `http://localhost:8080` but uses the embedded memory. If you run a server on

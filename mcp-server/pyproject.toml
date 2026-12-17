@@ -1,11 +1,11 @@
 [project]
 name = "caudal-mcp"
-version = "0.2.1"
+version = "0.3.0"
 description = "MCP server for Caudal, the attention memory for AI agents: tells an agent what matters right now"
 readme = "README.md"
 license = "Apache-2.0"
 requires-python = ">=3.10"
-dependencies = ["mcp>=2.3,<3", "caudal>=0.2.0,<0.4"]
+dependencies = ["mcp>=2.3,<3", "caudal>=0.3.0,<0.4"]
 keywords = ["mcp", "ai-agents", "agent-memory", "llm", "context-engineering", "caudal"]
 
 [project.urls]
