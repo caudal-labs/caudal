@@ -1,7 +1,8 @@
-"""An MCP server that gives an agent Caudal's attention memory as four tools.
+"""An MCP server that gives an agent Caudal's attention memory as five tools.
 
   remember      record that some entities came up, now
   what_matters  what matters now, overall or from one entity
+  recall        the item the user means within a topic, a stated choice first
   forget        turn entities down (or back up) without deleting their history
   paths         multi-step paths from an entity, to explain why something matters
 
@@ -44,9 +45,12 @@ grows when the entity comes up and fades with time, so it can tell you what matt
   one"), make a separate `remember` call with only the chosen entity and its topic,
   at strength 2, not the things it was compared with. Use strength 3 for a failure
   or a request the user repeats.
-- Call `what_matters` before you decide what to look at, and when the user refers
-  back ("that bug", "the one I liked"): with `about` set to the topic the message
-  points to, or without it for the user's overall focus.
+- Call `what_matters` before you decide what to look at: without `about` for the
+  user's overall focus, or with `about` set to any entity to see what is linked to it.
+- Call `recall` when the user refers back to an item without naming it ("that bug",
+  "the one I liked"): with `topics` set to the topic the message points to. It ranks
+  the topic's items by the topic's link plus the user's own, so the one the user
+  chose comes first.
 - Call `forget` when the user drops something for good ("forget the cars"), not for
   a short change of subject.
 Scores are relative: compare them with each other, not with a fixed number."""
@@ -106,6 +110,9 @@ class Memory:
 
     async def next(self, space: str, src: str, k: int) -> list[dict]:
         return await self._run("next", space, src, k)
+
+    async def recall(self, space: str, user: str, topics: list[str] | None, k: int) -> list[dict]:
+        return await self._run("recall", space, user, topics, k)
 
     async def pathways(self, space: str, start: str, k: int, mode: str) -> dict:
         return await self._run("pathways", space, start, k, mode)
@@ -174,6 +181,23 @@ def build(client: caudal.Store | caudal.Server | None = None, conf: dict | None 
         src = about.strip() if about and about.strip() else actor
         items = await client.next(space_of(space), src, k)
         return {"space": space_of(space), "about": src,
+                "items": [{"id": i["id"], "score": round(i["score"], 4)} for i in items]}
+
+    @server.tool(annotations=ToolAnnotations(read_only_hint=True, open_world_hint=False))
+    async def recall(topics: list[str] | None = None, k: int = 5, space: str | None = None) -> dict:
+        """The items the user means now within a topic, ranked by score (higher is more
+        relevant now). Use it when the user refers back without naming the item ("the one
+        I liked", "that bug"). Each item scores its topic's link plus the user's own, so
+        the one the user chose comes first, even if they chose it in another context.
+
+        topics: the topics the user's message points to, such as ["topic:stroller"];
+            leave empty for the items the user is on overall.
+        k: how many items to return (1 to 50).
+        """
+        k = max(1, min(int(k), 50))
+        ids = clean(topics or [])
+        items = await client.recall(space_of(space), actor, ids or None, k)
+        return {"space": space_of(space), "user": actor, "topics": ids,
                 "items": [{"id": i["id"], "score": round(i["score"], 4)} for i in items]}
 
     @server.tool(annotations=ToolAnnotations(read_only_hint=False, destructive_hint=False,

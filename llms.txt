@@ -23,7 +23,7 @@ Key facts:
 
 ## Integrations
 
-- [MCP server](https://github.com/caudal-labs/caudal/blob/main/mcp-server/README.md): tools `remember`, `what_matters`, `forget`, `paths` for Claude Code, Claude Desktop, Cursor and any MCP client. Run with `uvx caudal-mcp`
+- [MCP server](https://github.com/caudal-labs/caudal/blob/main/mcp-server/README.md): tools `remember`, `what_matters`, `recall`, `forget`, `paths` for Claude Code, Claude Desktop, Cursor and any MCP client. Run with `uvx caudal-mcp`
 - [Claude Code plugin](https://github.com/caudal-labs/caudal/blob/main/skills/caudal-attention/SKILL.md): hooks that record edited and read files and failed commands and add "what matters now" to each prompt, the MCP server, and a skill; `/plugin marketplace add caudal-labs/caudal`, then `/plugin install caudal-attention@caudal-skills`
 - [Python package](https://github.com/caudal-labs/caudal/blob/main/python/README.md): `pip install caudal`, embedded or against a server, same calls
 - [LangGraph agent](https://github.com/caudal-labs/caudal/tree/main/examples/langgraph): observe, recall and answer steps; Caudal embedded picks the turns for the prompt

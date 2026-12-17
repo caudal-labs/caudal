@@ -253,7 +253,7 @@ Embedded mode reads `CAUDAL_DB` (the file) and `CAUDAL_HALF_LIFE` (how fast scor
 
 ## Integrations
 
-**MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Four tools, `remember`, `what_matters`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write, and no server to run: by default the MCP server keeps the memory in a local file, `~/.caudal/caudal.db`, with the same engine as the server. Set `CAUDAL_URL` to share one memory across machines instead.
+**MCP server: Claude Code, Claude Desktop, Cursor, VS Code and any MCP client.** Five tools, `remember`, `what_matters`, `recall`, `forget` and `paths`, plus instructions that tell the agent when to use them. No code to write, and no server to run: by default the MCP server keeps the memory in a local file, `~/.caudal/caudal.db`, with the same engine as the server. Set `CAUDAL_URL` to share one memory across machines instead.
 
 ```bash
 claude mcp add caudal -- uvx caudal-mcp

@@ -31,6 +31,17 @@ async def test_mcp_tools_work_with_no_server(tmp_path):
         assert "topEntities" in data(await c.call_tool("paths", {"mode": "fast"}))
 
 
+async def test_recall_puts_the_users_choice_first(tmp_path):
+    server = build(caudal.Store(tmp_path / "c.db"), CONF)
+    async with Client(server) as c:
+        data(await c.call_tool("remember", {"entities": ["topic:stroller", "stroller:koala", "stroller:brisa"]}))
+        data(await c.call_tool("remember", {"entities": ["stroller:brisa"], "strength": 2}))  # chosen, topic not named
+        about = data(await c.call_tool("what_matters", {"about": "topic:stroller"}))["items"]
+        assert about[0]["score"] == about[1]["score"]  # the topic alone can't tell them apart
+        out = data(await c.call_tool("recall", {"topics": ["topic:stroller"]}))
+        assert [i["id"] for i in out["items"]][:2] == ["stroller:brisa", "stroller:koala"]
+
+
 async def test_no_url_means_embedded(tmp_path):
     server = build(conf={**CONF, "db": str(tmp_path / "auto.db")})
     async with Client(server) as c:

@@ -30,10 +30,10 @@ def data(result) -> dict:
     return json.loads(result.content[0].text)
 
 
-async def test_lists_the_four_tools_with_instructions(fake_caudal):
+async def test_lists_the_five_tools_with_instructions(fake_caudal):
     async with Client(server_with(fake_caudal)) as c:
         names = {t.name for t in (await c.list_tools()).tools}
-        assert names == {"remember", "what_matters", "forget", "paths"}
+        assert names == {"remember", "what_matters", "recall", "forget", "paths"}
         assert "what matters now" in c.instructions
 
 
@@ -59,6 +59,15 @@ async def test_what_matters_asks_next_from_the_topic_or_the_actor(fake_caudal):
     first, second = fake.requests
     assert first["params"]["src"] == "topic:stroller" and first["params"]["k"] == "50"
     assert second["params"]["src"] == "user:me"
+
+
+async def test_recall_asks_next_from_the_user_and_each_topic(fake_caudal):
+    fake = fake_caudal
+    async with Client(server_with(fake)) as c:
+        out = data(await c.call_tool("recall", {"topics": ["topic:stroller", " topic:stroller "], "k": 500}))
+    assert out["topics"] == ["topic:stroller"] and out["user"] == "user:me"
+    srcs = sorted(r["params"]["src"] for r in fake.requests)
+    assert srcs == ["topic:stroller", "user:me"]
 
 
 async def test_forget_turns_down_and_undo_restores(fake_caudal):

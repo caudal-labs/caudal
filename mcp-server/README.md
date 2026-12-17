@@ -9,7 +9,8 @@ An [MCP](https://modelcontextprotocol.io) server that gives any agent [Caudal](h
 | Tool | What it does |
 |---|---|
 | `remember` | Record that some entities came up together, now (`topic:billing`, `file:src/invoice.ts`). A stated choice counts double. |
-| `what_matters` | What matters now, ranked: overall, or from one entity ("which stroller did I like?" asks from `topic:stroller`). |
+| `what_matters` | What matters now, ranked: overall, or from one entity. |
+| `recall` | The item the user means within a topic ("which stroller did I like?" asks with `topic:stroller`). The topic's link and the user's own both count, so the user's choice comes first. |
 | `forget` | Turn entities down without deleting them ("forget the cars"); `undo` brings them back. |
 | `paths` | Multi-step paths from an entity, to suggest a next step or explain why something matters. |
 
@@ -70,6 +71,8 @@ remember      ["file:tests/test_payments.py"]                                 st
 what_matters  about "topic:strollers"  ->  koala-trek 3.0, brisa-duo 1.0
 answer        "You liked the Koala Trek best."
 ```
+
+This session was recorded with caudal-mcp 0.2.1. Since 0.3.0 the instructions send the agent to `recall` for a question like the last one.
 
 ## Release
 
