@@ -1,6 +1,6 @@
 # /// script
 # requires-python = ">=3.10"
-# dependencies = ["caudal>=0.2.0", "langgraph>=1.0", "anthropic>=2.0"]
+# dependencies = ["caudal>=0.3.0", "langgraph>=1.0", "anthropic>=2.0"]
 # ///
 """A LangGraph chat agent that uses Caudal to choose what goes into the prompt.
 
@@ -16,10 +16,11 @@ For each user message the graph runs three steps:
 Caudal runs embedded (no server): it saves to ~/.caudal/caudal.db, or CAUDAL_DB.
 Set CAUDAL_URL to use a Caudal server instead; nothing else changes.
 
-From the repository root, using the checkout's Python package:
+    uv run agent.py          # a scripted chat that switches topics and comes back
+    uv run agent.py --chat   # talk to it yourself
 
-    uv run --with-editable ./python examples/langgraph/agent.py
-    uv run --with-editable ./python examples/langgraph/agent.py --chat
+Add --with-editable ./python, from the repository root, to use this checkout's
+caudal package instead of the one on PyPI.
 """
 
 from __future__ import annotations

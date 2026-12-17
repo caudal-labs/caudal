@@ -21,14 +21,12 @@ These are the conventions the [benchmark](../../benchmark/RESULTS.md) measured. 
 
 You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and Claude API credentials: `ant auth login`, or set `ANTHROPIC_API_KEY`.
 
-Run these commands from the repository root. `--with-editable ./python` uses the source in this
-checkout, so the example can use APIs such as `recall()` before they are
-released on PyPI.
-
 ```bash
-uv run --with-editable ./python examples/langgraph/agent.py          # a scripted chat
-uv run --with-editable ./python examples/langgraph/agent.py --chat   # talk to it yourself
+uv run examples/langgraph/agent.py          # a scripted chat that switches topics and comes back
+uv run examples/langgraph/agent.py --chat   # talk to it yourself
 ```
+
+uv installs `caudal` from PyPI. To try changes from this checkout instead, run from the repository root and add `--with-editable ./python`.
 
 The scripted chat compares two strollers, chooses one, talks about cars for three turns, then asks "Back to the strollers: how much did the one I liked weigh?". From a real run:
 

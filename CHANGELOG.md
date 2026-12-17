@@ -7,7 +7,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
-- `recall(space, user="user:me", topics=None, k=5)` in the Python package, on both
+- `caudal` 0.3.0 on PyPI, with
+  `recall(space, user="user:me", topics=None, k=5)` on both
   `Store` and `Server`: a topic's items ranked by the topic's score plus the user's
   own score, so a stated choice wins a tie. Built only on `next()`. The LangGraph
   example uses it (#51, thanks @techkayacodes)
@@ -29,6 +30,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 - caudal-mcp 0.2.0: without `CAUDAL_URL` it no longer calls
   `http://localhost:8080` but uses the embedded memory. If you run a server on
   that address, set `CAUDAL_URL=http://localhost:8080`
+- `caudal-mcp` accepts `caudal` 0.3 in this repository (`<0.4`); the published
+  caudal-mcp 0.2.1 keeps using `caudal` 0.2
 - caudal-mcp 0.2.1: built on the `caudal` package instead of its own copy of the
   engine and its own HTTP client; it no longer needs httpx. The hooks use the
   package too
