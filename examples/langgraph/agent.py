@@ -16,8 +16,10 @@ For each user message the graph runs three steps:
 Caudal runs embedded (no server): it saves to ~/.caudal/caudal.db, or CAUDAL_DB.
 Set CAUDAL_URL to use a Caudal server instead; nothing else changes.
 
-    uv run agent.py          # a scripted chat that switches topics and comes back
-    uv run agent.py --chat   # talk to it yourself
+From the repository root, using the checkout's Python package:
+
+    uv run --with ./python examples/langgraph/agent.py
+    uv run --with ./python examples/langgraph/agent.py --chat
 """
 
 from __future__ import annotations
