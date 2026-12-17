@@ -85,10 +85,17 @@ def build(mem: caudal.Store | caudal.Server, models: Models):
             top = named[0]
         else:
             items = mem.recall(space, user=USER, topics=state["topics"], k=50)
+            used_fallback = False
             if not items and state["topics"]:
                 items = mem.recall(space, user=USER, k=50)
+                used_fallback = True
             if named:
-                scores = {i["id"]: i["score"] for i in items}
+                scores = (
+                    {i["id"]: i["score"] for i in mem.recall(space, user=USER, k=50)}
+                    if state["topics"] and not used_fallback
+                    else {}
+                )
+                scores.update({i["id"]: i["score"] for i in items})
                 top = max(named, key=lambda e: scores.get(e, 0.0))
             else:
                 top = items[0]["id"] if items else None
