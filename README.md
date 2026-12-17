@@ -130,8 +130,9 @@ def remember(user: str, entities: list[str], weight: float = 1.0) -> None:
     mem.events(user, events)
 
 def focus(user: str, about: str | None = None, k: int = 5) -> list[str]:
-    """What the user cares about now, overall or within a topic."""
-    return [item["id"] for item in mem.next(user, about or user, k)]
+    """What the user cares about now, overall or within a topic. Ranks by the
+    topic's score plus the user's own, so a stated choice wins a tie."""
+    return [item["id"] for item in mem.recall(user, user=user, topics=about, k=k)]
 
 remember("user:123", ["topic:stroller", "stroller:koala-trek"], weight=2.0)  # "I like the Koala Trek"
 focus("user:123", about="topic:stroller")  # ['stroller:koala-trek', ...]
