@@ -60,6 +60,15 @@ def test_server_sends_the_api_calls(fake_caudal):
     assert (dele["method"], dele["path"]) == ("DELETE", "/api/v1/spaces/project%3Amy%20app")
 
 
+def test_server_sends_min_score_only_when_given(fake_caudal):
+    mem = caudal.Server(fake_caudal.url)
+    mem.next("s", "u", 3, min_score=0.5)
+    mem.focus("s", 2, min_score=0.5)
+    mem.next("s", "u")
+    mem.focus("s")
+    assert [r["params"].get("minScore") for r in fake_caudal.requests] == ["0.5", "0.5", None, None]
+
+
 def test_no_key_sends_no_header(fake_caudal):
     caudal.Server(fake_caudal.url).next("s", "u")
     assert "Authorization" not in fake_caudal.requests[0]["headers"]
@@ -121,6 +130,8 @@ def test_embedded_and_server_give_the_same_answers(tmp_path):
             mem.modulate(space, [{"entity": "topic:cars", "attention": 0.05}])
         for call in (lambda m: m.next(space, "user:me", 5), lambda m: m.next(space, "topic:strollers", 5),
                      lambda m: m.focus(space, 10),
+                     lambda m: m.next(space, "topic:strollers", 5, min_score=2),
+                     lambda m: m.focus(space, 10, min_score=2),
                      lambda m: m.recall(space, user="user:me", topics=["topic:strollers"], k=5)):
             got, want = call(local), call(server)
             assert [i["id"] for i in got] == [i["id"] for i in want]

@@ -43,8 +43,8 @@ A space is a separate memory, such as one per user, chat or project. Entity ids 
 | Call | What it does |
 |---|---|
 | `events(space, events)` | Record events. Each one is `{"src", "dst"}`, plus `intensity` (default 1) and `type` if you want them. |
-| `next(space, src, k=10)` | What is linked from `src` now, best first. |
-| `focus(space, k=10)` | What matters most in the whole space now. |
+| `next(space, src, k=10, min_score=0)` | What is linked from `src` now, best first. Items that score below `min_score` are left out. |
+| `focus(space, k=10, min_score=0)` | What matters most in the whole space now. Items that score below `min_score` are left out. |
 | `recall(space, user="user:me", topics=None, k=5)` | Items for `user`, scoped to `topics` when given, ranked by topic score plus user score. |
 | `modulate(space, [{"entity", "attention"}])` | Turn an entity down (`0.05`) or up (`2`). The change fades over the next events. `1.0` removes it. |
 | `pathways(space, start, k=5, mode="balanced")` | Paths of several steps from `start`, such as `user:me → topic:strollers → product:koala`. `mode` is `fast`, `balanced` or `deep`. |

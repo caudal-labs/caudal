@@ -84,6 +84,7 @@ the user means within a topic, `GET /next?src=<topic>`.
 |-------|----------|---------|-------------|
 | `space` | yes | — | Space to query |
 | `k` | no | 20 | Max entities to return |
+| `minScore` | no | 0 | Leave out items that score below this |
 
 **Example:**
 ```bash
@@ -119,6 +120,7 @@ this topic".
 | `space` | yes | — | Space to query |
 | `src` | yes | — | Source entity to explore from |
 | `k` | no | 20 | Max neighbors to return |
+| `minScore` | no | 0 | Leave out items that score below this |
 
 **Example:**
 ```bash

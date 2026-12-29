@@ -39,24 +39,30 @@ public class QueryController implements QueriesApi {
     }
 
     @Override
-    public ResponseEntity<FocusResponse> focus(String space, Integer k) {
+    public ResponseEntity<FocusResponse> focus(String space, Integer k, Double minScore) {
         return focusTimer.record(() -> {
             List<FocusItem> items = spaceManager.focus(space, k);
             String asOf = spaceManager.clock().toInstant(spaceManager.clock().nowBucket()).toString();
             return ResponseEntity.ok(new FocusResponse(
-                    items.stream().map(i -> new FocusResponse.ScoredItem(i.id(), i.score())).toList(),
+                    items.stream()
+                            .filter(i -> i.score() >= minScore)
+                            .map(i -> new FocusResponse.ScoredItem(i.id(), i.score()))
+                            .toList(),
                     asOf
             ));
         });
     }
 
     @Override
-    public ResponseEntity<FocusResponse> next(String space, String src, Integer k) {
+    public ResponseEntity<FocusResponse> next(String space, String src, Integer k, Double minScore) {
         return nextTimer.record(() -> {
             List<NextHopItem> items = spaceManager.next(space, src, k);
             String asOf = spaceManager.clock().toInstant(spaceManager.clock().nowBucket()).toString();
             return ResponseEntity.ok(new FocusResponse(
-                    items.stream().map(i -> new FocusResponse.ScoredItem(i.id(), i.score())).toList(),
+                    items.stream()
+                            .filter(i -> i.score() >= minScore)
+                            .map(i -> new FocusResponse.ScoredItem(i.id(), i.score()))
+                            .toList(),
                     asOf
             ));
         });

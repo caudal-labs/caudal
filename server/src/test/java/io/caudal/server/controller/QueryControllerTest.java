@@ -9,6 +9,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 
+import static org.hamcrest.Matchers.contains;
 import static org.hamcrest.Matchers.hasItem;
 import static org.hamcrest.Matchers.hasSize;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -87,6 +88,75 @@ class QueryControllerTest {
                 .param("k", "5"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    @Test
+    void focus_minScore_leavesOutLowerScores() throws Exception {
+        ingestForMinScore("min-focus");
+
+        // Without minScore: a = 3 + 1, b = 3, c = 1.
+        mockMvc.perform(get("/api/v1/focus")
+                .param("space", "min-focus"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].id", contains("a", "b", "c")));
+
+        mockMvc.perform(get("/api/v1/focus")
+                .param("space", "min-focus")
+                .param("minScore", "2"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].id", contains("a", "b")));
+    }
+
+    @Test
+    void next_minScore_leavesOutLowerScores() throws Exception {
+        ingestForMinScore("min-next");
+
+        mockMvc.perform(get("/api/v1/next")
+                .param("space", "min-next")
+                .param("src", "a"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].id", contains("b", "c")));
+
+        mockMvc.perform(get("/api/v1/next")
+                .param("space", "min-next")
+                .param("src", "a")
+                .param("minScore", "2"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items[*].id", contains("b")));
+    }
+
+    @Test
+    void minScore_aboveEveryItem_returnsEmpty() throws Exception {
+        ingestForMinScore("min-empty");
+
+        mockMvc.perform(get("/api/v1/focus")
+                .param("space", "min-empty")
+                .param("minScore", "100"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items", hasSize(0)));
+
+        mockMvc.perform(get("/api/v1/next")
+                .param("space", "min-empty")
+                .param("src", "a")
+                .param("minScore", "100"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.items", hasSize(0)));
+    }
+
+    /** A space of its own per test: setUp adds to "qtest" before every test, so its scores grow. */
+    private void ingestForMinScore(String space) throws Exception {
+        mockMvc.perform(post("/api/v1/events")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "space": "%s",
+                      "events": [
+                        {"src": "a", "dst": "b", "intensity": 3.0},
+                        {"src": "a", "dst": "c", "intensity": 1.0}
+                      ]
+                    }
+                    """.formatted(space)))
+            .andExpect(status().isAccepted());
     }
 
     @Test

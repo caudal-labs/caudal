@@ -168,8 +168,8 @@ Base path `/api/v1`. Auth: `Authorization: Bearer <api_key>`.
 | Endpoint | What it does |
 |---|---|
 | `POST /events` | Add events (and optional `modulations`) to a space |
-| `GET /focus?space=&k=` | The top `k` entities in the space now |
-| `GET /next?space=&src=&k=` | The top `k` entities linked from `src` now |
+| `GET /focus?space=&k=&minScore=` | The top `k` entities in the space now. `minScore` (optional) leaves out lower scores |
+| `GET /next?space=&src=&k=&minScore=` | The top `k` entities linked from `src` now, with the same optional `minScore` |
 | `POST /pathways` | Multi-step paths from a start entity; `mode`: `fast`, `balanced` or `deep` |
 | `POST /modulate` | Turn entities down (`attention` below 1) or up (above 1); `decay` sets how fast it wears off |
 | `GET`, `PUT /spaces/{id}/settings` | Read or set the space's half-life: `{"halfLifeSeconds": 120}`, or `null` for the server default |

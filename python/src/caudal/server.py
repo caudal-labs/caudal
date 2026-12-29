@@ -61,13 +61,21 @@ class Server:
         """Turn entities down or up: [{"entity": id, "attention": 0.05}]. 1.0 removes it."""
         return self._send("POST", "/modulate", {"space": space_id, "modulations": modulations})
 
-    def next(self, space_id: str, src: str, k: int = 10) -> list[dict]:
-        """What is linked from src now, best first: [{"id": ..., "score": ...}]."""
-        return self._send("GET", "/next", params={"space": space_id, "src": src, "k": k})["items"]
+    def next(self, space_id: str, src: str, k: int = 10, min_score: float = 0.0) -> list[dict]:
+        """What is linked from src now, best first: [{"id": ..., "score": ...}].
+        Items that score below min_score are left out."""
+        params = {"space": space_id, "src": src, "k": k}
+        if min_score:
+            params["minScore"] = min_score
+        return self._send("GET", "/next", params=params)["items"]
 
-    def focus(self, space_id: str, k: int = 10) -> list[dict]:
-        """What matters most in the whole space now, best first."""
-        return self._send("GET", "/focus", params={"space": space_id, "k": k})["items"]
+    def focus(self, space_id: str, k: int = 10, min_score: float = 0.0) -> list[dict]:
+        """What matters most in the whole space now, best first.
+        Items that score below min_score are left out."""
+        params = {"space": space_id, "k": k}
+        if min_score:
+            params["minScore"] = min_score
+        return self._send("GET", "/focus", params=params)["items"]
 
     def recall(self, space_id: str, user: str = "user:me",
                topics: Iterable[str] | str | None = None, k: int = 5) -> list[dict]:
