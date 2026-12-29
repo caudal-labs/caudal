@@ -101,6 +101,25 @@ def test_spaces_are_separate_and_delete_clears_one(tmp_path):
     assert store.next("one", "u") == [] and store.focus("two")[0]["id"] in ("u", "b")
 
 
+def test_min_score_leaves_out_lower_scores(tmp_path):
+    store = eng.Store(tmp_path / "c.db", clock=Clock())
+    store.events("s", [{"src": "a", "dst": "b", "intensity": 3}, {"src": "a", "dst": "c", "intensity": 1}])
+    assert [i["id"] for i in store.next("s", "a")] == ["b", "c"]
+    assert [i["id"] for i in store.next("s", "a", min_score=3)] == ["b"]  # a score equal to it stays
+    assert [i["id"] for i in store.focus("s")] == ["a", "b", "c"]
+    assert [i["id"] for i in store.focus("s", min_score=2)] == ["a", "b"]
+    assert store.next("s", "a", min_score=100) == [] and store.focus("s", min_score=100) == []
+
+
+def test_min_score_uses_the_score_now(tmp_path):
+    clock = Clock()
+    store = eng.Store(tmp_path / "c.db", clock=clock)
+    store.events("s", [{"src": "a", "dst": "b"}])
+    assert len(store.next("s", "a", min_score=0.6)) == 1
+    clock.t += 810  # one half-life
+    assert store.next("s", "a", min_score=0.6) == []
+
+
 def test_pathways_answer_like_the_server(tmp_path):
     store = eng.Store(tmp_path / "c.db", clock=Clock())
     store.events("s", [{"src": "u", "dst": "a"}, {"src": "a", "dst": "b"}])

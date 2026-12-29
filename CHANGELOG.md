@@ -7,6 +7,9 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 ## [Unreleased]
 
 ### Added
+- `minScore` on `GET /focus` and `GET /next`, and `min_score` on `next()` and
+  `focus()` in the Python package, on both `Store` and `Server`: leaves out items
+  that score below it (#13)
 - `caudal` 0.3.0 on PyPI, with
   `recall(space, user="user:me", topics=None, k=5)` on both
   `Store` and `Server`: a topic's items ranked by the topic's score plus the user's

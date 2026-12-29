@@ -374,6 +374,18 @@ paths:
             minimum: 1
             default: 20
           example: 5
+        - name: minScore
+          in: query
+          required: false
+          description: |
+            Leave out items that score below this. The answer can then have
+            fewer than **k** items, or none. The default, 0, leaves nothing out.
+            Scores fade with time, so an item can drop below it later.
+          schema:
+            type: number
+            format: double
+            default: 0
+          example: 0.01
       responses:
         '200':
           description: |
@@ -453,6 +465,18 @@ paths:
             minimum: 1
             default: 20
           example: 5
+        - name: minScore
+          in: query
+          required: false
+          description: |
+            Leave out items that score below this. The answer can then have
+            fewer than **k** items, or none. The default, 0, leaves nothing out.
+            Scores fade with time, so an item can drop below it later.
+          schema:
+            type: number
+            format: double
+            default: 0
+          example: 0.01
       responses:
         '200':
           description: |

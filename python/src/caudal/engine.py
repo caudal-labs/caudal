@@ -166,6 +166,12 @@ def apply_modulations(space: Space, mods: Iterable[dict]) -> int:
     return n
 
 
+def at_least(items: list[dict], min_score: float) -> list[dict]:
+    """The items that score min_score or more. Run after the top k: the items are
+    sorted by score, so filtering before or after gives the same answer."""
+    return [i for i in items if i["score"] >= min_score]
+
+
 def ranked(scores: Iterable[tuple[str, float]], k: int) -> list[dict]:
     """Highest score first, ties by id, as FocusItem.compareTo sorts."""
     items = sorted(((i, s) for i, s in scores if s > 0), key=lambda t: (-t[1], t[0]))
@@ -370,11 +376,11 @@ class Store:
     def modulate(self, space_id: str, modulations: list[dict]) -> dict:
         return {"applied": self._write(space_id, lambda space: apply_modulations(space, modulations))}
 
-    def next(self, space_id: str, src: str, k: int = 10) -> list[dict]:
-        return next_hops(self._read(space_id, src), src, k, self.bucket())
+    def next(self, space_id: str, src: str, k: int = 10, min_score: float = 0.0) -> list[dict]:
+        return at_least(next_hops(self._read(space_id, src), src, k, self.bucket()), min_score)
 
-    def focus(self, space_id: str, k: int = 10) -> list[dict]:
-        return focus(self._read(space_id), k, self.bucket())
+    def focus(self, space_id: str, k: int = 10, min_score: float = 0.0) -> list[dict]:
+        return at_least(focus(self._read(space_id), k, self.bucket()), min_score)
 
     def recall(self, space_id: str, user: str = "user:me",
                topics: Iterable[str] | str | None = None, k: int = 5) -> list[dict]:
