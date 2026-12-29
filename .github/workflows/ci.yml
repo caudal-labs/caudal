@@ -82,6 +82,10 @@ jobs:
         working-directory: .
         run: uv run --no-project --with ./python --with pytest --with langgraph --with anthropic pytest -q examples/langgraph
 
+      - name: Test the OpenAI Agents SDK example with a local model
+        working-directory: .
+        run: uv run --no-project --with ./python --with pytest --with openai-agents==0.30.0 python -m pytest -q examples/openai_agents
+
   mcp-server:
     runs-on: ubuntu-latest
     defaults:
