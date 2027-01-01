@@ -276,6 +276,34 @@ That's all: the hooks and the MCP server share the local file. To use a Caudal s
 
 The hooks never block Claude: if Caudal is down they do nothing. Turn them off with `CAUDAL_HOOKS=off`. Each project gets its own memory, named after its folder.
 
+**Codex CLI hooks.** Codex can use the same attention memory without the Claude Code plugin. Clone the repo and use Python 3.10+:
+
+```bash
+git clone https://github.com/caudal-labs/caudal.git
+```
+
+Add these events to your Codex `~/.codex/hooks.json` (or merge them into the existing event arrays; do not replace other hooks). Replace the command in each handler with the absolute path to your checkout's script and review and trust the hooks using `/hooks` in Codex. On Windows, use an available Python command such as `py -3` and an absolute path with forward slashes.
+
+```json
+{
+  "hooks": {
+    "SessionStart": [
+      {"hooks": [{"type": "command", "command": "python3 \"/absolute/path/to/caudal/hooks/codex_hook.py\"", "timeout": 5}]}
+    ],
+    "UserPromptSubmit": [
+      {"hooks": [{"type": "command", "command": "python3 \"/absolute/path/to/caudal/hooks/codex_hook.py\"", "timeout": 5}]}
+    ],
+    "PostToolUse": [
+      {"matcher": "^(apply_patch|Bash)$", "hooks": [{"type": "command", "command": "python3 \"/absolute/path/to/caudal/hooks/codex_hook.py\"", "timeout": 5}]}
+    ]
+  }
+}
+```
+
+The session and prompt hooks add the same focus hint as Claude Code. Successful `apply_patch` calls record edited file names (strength 1); Bash calls record file names mentioned in the command (0.5), not the complete command or its output. The hooks do not read session transcripts or execute intercepted commands. By default they use the local SQLite file; if you set `CAUDAL_URL`, file-name events go to that server instead. `CAUDAL_HOOKS=off` disables both kinds of hooks.
+
+Codex's [PostToolUse contract](https://developers.openai.com/codex/hooks#posttooluse) does not reliably expose shell exit codes. In particular, unified exec supplies plain command output for both success and failure. The adapter does not guess failures or which shell commands actually read files; the stronger Claude Code failure events are not yet available for Codex.
+
 **Any agent framework.** In Python (LangGraph, the OpenAI Agents SDK, the Claude Agent SDK, or your own loop), `pip install caudal` and call `mem.events(...)` after each turn and `mem.next(...)` before building the prompt, with no server. A complete LangGraph agent: [examples/langgraph](examples/langgraph). In any other language (Spring AI, TypeScript), use the server: it is plain HTTP and JSON, `/events` after each turn and `/next` or `/focus` before the prompt.
 
 ## For AI coding agents
@@ -306,13 +334,13 @@ cd python && uv run pytest            # the Python package (needs uv)
 - `server/`: Spring Boot. REST API, auth, persistence, metrics.
 - `python/`: `caudal` on PyPI, the Python package: the engine in Python on SQLite, and a client for the server ([README](python/README.md)).
 - `mcp-server/`: the MCP server, in Python, built on that package ([README](mcp-server/README.md)).
-- `hooks/`: the Claude Code hooks, one Python script with no dependencies.
+- `hooks/`: Claude Code and Codex CLI hooks, with no external Python dependencies.
 - `benchmark/`: the benchmark above, in Python ([README](benchmark/README.md)).
 
 The Docker image is built with Spring Boot Buildpacks (`mvn spring-boot:build-image -pl server -DskipTests`) and published as `ghcr.io/caudal-labs/caudal-server`.
 
 ## Contributing
 
-Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: hooks for other coding agents (Cursor, Codex, Gemini CLI), and integrations for agent frameworks.
+Issues and pull requests are welcome. Read [CONTRIBUTING.md](CONTRIBUTING.md) first. Ideas we would like help with: hooks for other coding agents (Cursor, Gemini CLI), and integrations for agent frameworks.
 
 Documentation: [caudal-labs.com](https://www.caudal-labs.com/). License: [Apache 2.0](LICENSE).
